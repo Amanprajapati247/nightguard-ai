@@ -105,10 +105,14 @@ export function AppShell({ children }: { readonly children: React.ReactNode }) {
               }}
             >
               <div>
-                <label className="block font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--muted)]">
+                <label
+                  htmlFor="nightguard-login-email"
+                  className="block font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--muted)]"
+                >
                   Operator Email
                 </label>
                 <input
+                  id="nightguard-login-email"
                   type="email"
                   required
                   value={email}
@@ -117,10 +121,14 @@ export function AppShell({ children }: { readonly children: React.ReactNode }) {
                 />
               </div>
               <div>
-                <label className="block font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--muted)]">
+                <label
+                  htmlFor="nightguard-login-password"
+                  className="block font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--muted)]"
+                >
                   Access Key
                 </label>
                 <input
+                  id="nightguard-login-password"
                   type="password"
                   required
                   value={password}

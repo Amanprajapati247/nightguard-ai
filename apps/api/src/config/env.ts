@@ -1,9 +1,25 @@
+import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { stripTrailingSlashes } from "@nightguard/shared";
 import dotenv from "dotenv";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = path.resolve(here, "../../../../");
+
+const FIXED_GIT_CANDIDATES =
+  process.platform === "win32"
+    ? ["C:\\Program Files\\Git\\cmd\\git.exe", "C:\\Program Files (x86)\\Git\\cmd\\git.exe"]
+    : ["/usr/bin/git", "/usr/local/bin/git", "/opt/homebrew/bin/git"];
+
+export function resolveFixedGitExecutable(): string {
+  for (const candidate of FIXED_GIT_CANDIDATES) {
+    if (existsSync(candidate)) {
+      return candidate;
+    }
+  }
+  throw new Error("Git executable not found in standard system locations.");
+}
 
 // Avoid leaking developer .env credentials into isolated Vitest / test harness runs
 if (!process.env.VITEST && process.env.NODE_ENV !== "test") {
@@ -106,10 +122,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     reportsDir: resolvePathFromRoot(env.REPORTS_DIR, "./reports"),
     omegaStateDir: resolvePathFromRoot(env.OMEGA_STATE_DIR, "./data/omega"),
     githubToken: env.GITHUB_TOKEN?.trim() || env.GH_TOKEN?.trim() || "",
-    githubApiUrl: (env.GITHUB_API_URL?.trim() || "https://api.github.com").replace(/\/+$/, ""),
+    githubApiUrl: stripTrailingSlashes(env.GITHUB_API_URL?.trim() || "https://api.github.com"),
     authorizedRepos,
     sonarToken: env.SONAR_TOKEN?.trim() || env.SONARQUBE_TOKEN?.trim() || "",
-    sonarHostUrl: (env.SONAR_HOST_URL?.trim() || "https://sonarcloud.io").replace(/\/+$/, ""),
+    sonarHostUrl: stripTrailingSlashes(env.SONAR_HOST_URL?.trim() || "https://sonarcloud.io"),
     sonarOrganization: env.SONAR_ORGANIZATION?.trim() || "",
     sonarProjectKey: env.SONAR_PROJECT_KEY?.trim() || "",
     sonarCloudRegion: env.SONAR_CLOUD_REGION === "eu" ? "eu" : "us",
@@ -122,7 +138,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     tirionSettingsPath: env.TIRION_SETTINGS_PATH?.trim() || "",
     defaultRoutineModel: env.DEFAULT_ROUTINE_MODEL?.trim() || "gemini:gemini-3.5-flash-lite",
     defaultReasoningModel: env.DEFAULT_REASONING_MODEL?.trim() || "gemini:gemini-3-flash-preview",
-    ollamaBaseUrl: (env.OLLAMA_BASE_URL?.trim() || "http://localhost:11434").replace(/\/+$/, ""),
+    ollamaBaseUrl: stripTrailingSlashes(env.OLLAMA_BASE_URL?.trim() || "http://localhost:11434"),
     nightShiftDurationSeconds: parseIntEnv(env.NIGHT_SHIFT_DURATION_SECONDS, 21600),
     nightShiftPollIntervalSeconds: parseIntEnv(env.NIGHT_SHIFT_POLL_INTERVAL_SECONDS, 300),
     maxDailyCostUsd: parseFloatEnv(env.MAX_DAILY_COST_USD, 25),
@@ -166,7 +182,7 @@ export function applyRuntimeSettings(config: AppConfig, overrides: Record<string
 
   for (const urlKey of ["githubApiUrl", "sonarHostUrl", "ollamaBaseUrl"] as const) {
     if (typeof overrides[urlKey] === "string" && (overrides[urlKey] as string).trim()) {
-      mutable[urlKey] = (overrides[urlKey] as string).trim().replace(/\/+$/, "");
+      mutable[urlKey] = stripTrailingSlashes(overrides[urlKey] as string);
     }
   }
 

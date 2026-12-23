@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdir, rm } from "node:fs/promises";
 import path from "node:path";
-import type { AppConfig } from "../config/env.js";
+import { resolveFixedGitExecutable, type AppConfig } from "../config/env.js";
 
 export interface DiffSummary {
   readonly diffText: string;
@@ -20,7 +20,7 @@ export class GitWorktreeManager {
         ...process.env,
         GIT_TERMINAL_PROMPT: "0"
       };
-      const child = spawn("git", [...args], { cwd, env, shell: false });
+      const child = spawn(resolveFixedGitExecutable(), [...args], { cwd, env, shell: false });
       let stdout = "";
       let stderr = "";
       child.stdout.on("data", (chunk: Buffer) => {

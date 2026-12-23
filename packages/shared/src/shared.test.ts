@@ -2,10 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   calculateChangeRisk,
   canTransitionTaskState,
+  extractCountBeforeKeyword,
+  extractJsonObjectString,
   isSensitiveRepoPath,
   prioritizeTechnicalDebt,
   redactSecrets,
   scanTextForSecrets,
+  stripTrailingSlashes,
   wrapUntrustedContent
 } from "./index.js";
 
@@ -83,5 +86,9 @@ describe("shared contracts and risk scoring", () => {
     expect(wrapped.sanitized).toContain("<untrusted_data");
     expect(isSensitiveRepoPath(".github/workflows/ci.yml")).toBe(true);
     expect(isSensitiveRepoPath("src/utils/math.ts")).toBe(false);
+    expect(stripTrailingSlashes("https://sonarcloud.io///")).toBe("https://sonarcloud.io");
+    expect(extractJsonObjectString('prefix {"ok":true,"n":2} suffix')).toBe('{"ok":true,"n":2}');
+    expect(extractCountBeforeKeyword("Tests 19 passed (19) and 0 failed", "passed")).toBe(19);
+    expect(extractCountBeforeKeyword("no numeric count here", "passed")).toBeNull();
   });
 });

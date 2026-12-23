@@ -1,5 +1,11 @@
 # NightGuard AI — Autonomous Self-Healing Software Engineering Platform
 
+[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=Amanprajapati247_nightguard-ai&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=Amanprajapati247_nightguard-ai)
+[![Security Rating](https://sonarcloud.io/api/project_badges/measure?project=Amanprajapati247_nightguard-ai&metric=security_rating)](https://sonarcloud.io/summary/new_code?id=Amanprajapati247_nightguard-ai)
+
+- **Repository:** https://github.com/Amanprajapati247/nightguard-ai
+- **SonarQube Cloud:** https://sonarcloud.io/project/overview?id=Amanprajapati247_nightguard-ai
+
 NightGuard AI is a production-oriented autonomous multi-agent software engineering platform built for the **WeMakeDevs Night Shift Hackathon 2026**. It monitors authorized GitHub repositories overnight, triages issues and CI/CD failures, performs evidence-backed root-cause analysis, delegates code remediation to **Sonar's Tirion CLI** inside isolated Git worktrees, validates fixes against automated tests, security audits, and **SonarQube Cloud**, recovers cleanly from crashes via **Future AGI Omega** durable checkpoints, and delivers an actionable **Morning Report**.
 
 ## Core Capabilities

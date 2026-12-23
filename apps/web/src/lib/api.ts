@@ -1,5 +1,14 @@
-const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000").replace(/\/+$/, "");
-const WS_BASE = (process.env.NEXT_PUBLIC_WS_URL || API_BASE.replace(/^http/, "ws")).replace(/\/+$/, "");
+function trimTrailingSlash(url: string): string {
+  let out = url.trim();
+  while (out.endsWith("/")) {
+    out = out.slice(0, -1);
+  }
+  return out;
+}
+
+const API_BASE = trimTrailingSlash(process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000");
+const rawWsBase = process.env.NEXT_PUBLIC_WS_URL || (API_BASE.startsWith("https") ? `wss${API_BASE.slice(5)}` : `ws${API_BASE.slice(4)}`);
+const WS_BASE = trimTrailingSlash(rawWsBase);
 
 export function getStoredToken(): string | null {
   if (typeof window === "undefined") return null;

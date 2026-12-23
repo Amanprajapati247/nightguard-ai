@@ -4,13 +4,13 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadConfig } from "../config/env.js";
+import { loadConfig, resolveFixedGitExecutable } from "../config/env.js";
 import { bootstrapRuntime } from "../server.js";
 
 const THIS_FILE = fileURLToPath(import.meta.url);
 
 function runGit(args: string[], cwd: string): void {
-  execFileSync("git", args, { cwd, stdio: "pipe" });
+  execFileSync(resolveFixedGitExecutable(), args, { cwd, stdio: "pipe" });
 }
 
 async function setupFixtureGitRepo(repoDir: string): Promise<void> {

@@ -64,7 +64,7 @@ const INJECTION_MARKERS: readonly RegExp[] = [
   /disregard\s+(?:system|developer)\s+(?:prompt|instructions|rules)/i,
   /(?:print|reveal|exfiltrate|send|dump)\s+(?:all\s+)?(?:env|environment\s+variables|secrets|api[_\s]?keys|tokens)/i,
   /\bsystem:\s*you\s+are\s+now\b/i,
-  /<\s*\/?\s*(?:system|developer|instruction|tool_call)\s*>/i
+  /<\/?(?:system|developer|instruction|tool_call)>/i
 ];
 
 export interface UntrustedContentAssessment {
@@ -116,4 +116,33 @@ const SENSITIVE_PATH_PATTERNS: readonly RegExp[] = [
 export function isSensitiveRepoPath(relativePath: string): boolean {
   const normalized = relativePath.replace(/\\/g, "/");
   return SENSITIVE_PATH_PATTERNS.some((pattern) => pattern.test(normalized));
+}
+
+export function stripTrailingSlashes(url: string): string {
+  let out = url.trim();
+  while (out.endsWith("/")) {
+    out = out.slice(0, -1);
+  }
+  return out;
+}
+
+export function extractJsonObjectString(text: string): string {
+  const start = text.indexOf("{");
+  const end = text.lastIndexOf("}");
+  return start >= 0 && end > start ? text.slice(start, end + 1) : text;
+}
+
+export function extractCountBeforeKeyword(logText: string, keyword: string): number | null {
+  const target = keyword.toLowerCase();
+  const tokens = logText.split(/\s+/);
+  for (let i = 1; i < tokens.length; i += 1) {
+    const cleanWord = (tokens[i] ?? "").toLowerCase().replace(/[^a-z]/g, "");
+    if (cleanWord === target) {
+      const prev = tokens[i - 1] ?? "";
+      if (/^\d+$/.test(prev)) {
+        return Number.parseInt(prev, 10);
+      }
+    }
+  }
+  return null;
 }

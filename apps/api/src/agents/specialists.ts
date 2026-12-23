@@ -4,6 +4,8 @@ import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
   calculateChangeRisk,
+  extractCountBeforeKeyword,
+  extractJsonObjectString,
   isSensitiveRepoPath,
   prioritizeTechnicalDebt,
   redactSecrets,
@@ -381,8 +383,7 @@ export class NightGuardAgentSuite {
             userPrompt: `Classify this untrusted repository issue:\n${wrappedTitle.sanitized}\n${wrappedBody.sanitized}\nPast Omega memory hints: ${JSON.stringify(memories.map((m) => m.record.content))}`,
             cacheable: true
           });
-          const match = /\{[\s\S]*\}/.exec(llmRes.content);
-          const parsed = JSON.parse(match ? match[0] : llmRes.content) as Partial<TriageOutput>;
+          const parsed = JSON.parse(extractJsonObjectString(llmRes.content)) as Partial<TriageOutput>;
           triage = {
             classification: parsed.classification ?? "BUG",
             severity: parsed.severity ?? "MEDIUM",
@@ -508,8 +509,7 @@ export class NightGuardAgentSuite {
               "You are a Senior SRE Root Cause Analyst. Output ONLY valid JSON: { probableRootCause, affectedFiles (string[]), affectedSymbols (string[]), remediationPlan, confidence (0..1), evidence (string[]) }. Never invent file paths not present in the context.",
             userPrompt: `Task: ${wrapUntrustedContent("task", task.title, 400).sanitized}\nIssue: ${wrapUntrustedContent("issue", issue?.description ?? "", 2000).sanitized}\nBaseline test output:\n${wrapUntrustedContent("test_log", baselineTestLog ?? "none", 3000).sanitized}\nRepository files:\n${snippets.join("\n\n")}`
           });
-          const match = /\{[\s\S]*\}/.exec(llmRes.content);
-          const parsed = JSON.parse(match ? match[0] : llmRes.content) as Partial<RootCauseOutput>;
+          const parsed = JSON.parse(extractJsonObjectString(llmRes.content)) as Partial<RootCauseOutput>;
           rca = {
             probableRootCause: parsed.probableRootCause ?? `Failure associated with ${task.title}`,
             affectedFiles: Array.isArray(parsed.affectedFiles) ? parsed.affectedFiles.map(String) : selectedFiles,
@@ -859,12 +859,12 @@ export class NightGuardAgentSuite {
         }
 
         const passed = first.exitCode === 0 && !flakyDetected;
-        const passMatch = /(\d+)\s+passed/i.exec(combinedLog);
-        const failMatch = /(\d+)\s+failed/i.exec(combinedLog);
+        const parsedPass = extractCountBeforeKeyword(combinedLog, "passed");
+        const parsedFail = extractCountBeforeKeyword(combinedLog, "failed");
         const fallbackPass = passed ? 1 : 0;
         const fallbackFail = passed ? 0 : 1;
-        const passedTests = passMatch ? Number.parseInt(passMatch[1]!, 10) : fallbackPass;
-        const failedTests = failMatch ? Number.parseInt(failMatch[1]!, 10) : fallbackFail;
+        const passedTests = parsedPass ?? fallbackPass;
+        const failedTests = parsedFail ?? fallbackFail;
         const totalTests = Math.max(1, passedTests + failedTests);
 
         await this.repo.recordTestResult({
@@ -1009,8 +1009,7 @@ export class NightGuardAgentSuite {
           "You are an independent adversarial code reviewer. Verify whether the diff truly fixes the task without regressions. Reply ONLY JSON: { approved: boolean, reviewerNotes: string, missingEvidence: string[] }.",
         userPrompt: `Task: ${task.title}\nDiff:\n${wrapUntrustedContent("diff", diffText, 4000).sanitized}\nTests: ${testOut.passedTests}/${testOut.totalTests} passed.\nSonar: ${sonarOut.qualityGateStatus}`
       });
-      const match = /\{[\s\S]*\}/.exec(llmRes.content);
-      const parsed = JSON.parse(match ? match[0] : llmRes.content) as Partial<VerificationChallengeOutput>;
+      const parsed = JSON.parse(extractJsonObjectString(llmRes.content)) as Partial<VerificationChallengeOutput>;
       return {
         approved: Boolean(parsed.approved ?? true),
         reviewerNotes: parsed.reviewerNotes ?? "Independent reviewer verified diff and test evidence.",

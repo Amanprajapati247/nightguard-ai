@@ -1,14 +1,14 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { REPO_ROOT } from "../config/env.js";
+import { REPO_ROOT, resolveFixedGitExecutable } from "../config/env.js";
 
 function git(args: readonly string[], cwd: string) {
-  execFileSync("git", [...args], { cwd, stdio: "pipe" });
+  execFileSync(resolveFixedGitExecutable(), [...args], { cwd, stdio: "pipe" });
 }
 
 function main() {
-  const targetDir = path.resolve(REPO_ROOT, process.argv[2] || "./worktrees/demo-target");
+  const targetDir = path.resolve(REPO_ROOT, "worktrees", "demo-target");
   mkdirSync(path.join(targetDir, "src"), { recursive: true });
 
   if (!existsSync(path.join(targetDir, ".git"))) {

@@ -15,8 +15,8 @@ NightGuard AI is a production-oriented multi-agent DevSecOps platform powered by
 - **Frontend:** Next.js 16, React 19, TypeScript, Tailwind CSS 4, Recharts, Lucide React
 
 ## WeMakeDevs Night Shift 2026 Submission Checklist
-1. **Public GitHub Repository:** Push this codebase to your public GitHub repository with [README.md](../README.md) & [LICENSE](../LICENSE).
-2. **SonarQube Cloud Project Link:** Connect the GitHub repository on [sonarcloud.io](https://sonarcloud.io) using [sonar-project.properties](../sonar-project.properties) and verify `main` passes the official Quality Gate.
+1. **Public GitHub Repository:** Live at https://github.com/Amanprajapati247/nightguard-ai with [README.md](../README.md) & [LICENSE](../LICENSE).
+2. **SonarQube Cloud Project Link:** Live at https://sonarcloud.io/project/overview?id=Amanprajapati247_nightguard-ai (`organization: amanprajapati247`, `projectKey: Amanprajapati247_nightguard-ai`), automatically scanned on every `main` push by [ci.yml](../.github/workflows/ci.yml) (`Quality Gate: OK`).
 3. **Genuine 6-Hour Run Log:** Run `npm run night-shift -- --repo <owner/repo> --duration 21600 --mode night-shift` to record timestamped execution logs in `runs/night-shift.log` and `runs/<workflow-id>/execution.jsonl` (when ready to publish logs/reports to GitHub, run `git add -f runs/night-shift.log runs/<workflow-id>/ reports/morning-report-*.md`).
 4. **Pull-the-Plug Verification:** Demonstrated programmatically via `npm run test:recovery` and interactively in the **Live Workflow** dashboard.
 5. **<= 3-Minute Demo Video:** Follow [DEMO_SCRIPT.md](DEMO_SCRIPT.md) showing Tirion CLI, Omega agents, pull-the-plug recovery, SonarQube gate, Code Fix Explorer, and Morning Report.
