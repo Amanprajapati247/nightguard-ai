@@ -41,13 +41,32 @@ jobs:
       - name: Build API and Next.js Web
         run: npm run build
 
+      - name: Check SonarQube Cloud configuration
+        id: sonar_cfg
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_ORG: ${{ vars.SONAR_ORGANIZATION }}
+          SONAR_KEY: ${{ vars.SONAR_PROJECT_KEY }}
+        run: |
+          if [ -n "${SONAR_TOKEN}" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+          ARGS=""
+          if [ -n "${SONAR_ORG}" ]; then
+            ARGS="${ARGS} -Dsonar.organization=${SONAR_ORG}"
+          fi
+          if [ -n "${SONAR_KEY}" ]; then
+            ARGS="${ARGS} -Dsonar.projectKey=${SONAR_KEY}"
+          fi
+          echo "args=${ARGS}" >> "$GITHUB_OUTPUT"
+
       - name: SonarQube Cloud Scan
-        if: ${{ secrets.SONAR_TOKEN != '' }}
+        if: steps.sonar_cfg.outputs.enabled == 'true'
         uses: SonarSource/sonarqube-scan-action@v4
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          args: >
-            -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
-            -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
+          args: ${{ steps.sonar_cfg.outputs.args }}
