@@ -5,7 +5,10 @@ import dotenv from "dotenv";
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = path.resolve(here, "../../../../");
 
-dotenv.config({ path: path.join(REPO_ROOT, ".env") });
+// Avoid leaking developer .env credentials into isolated Vitest / test harness runs
+if (!process.env.VITEST && process.env.NODE_ENV !== "test") {
+  dotenv.config({ path: path.join(REPO_ROOT, ".env") });
+}
 
 export interface AppConfig {
   readonly nodeEnv: "development" | "production" | "test";
@@ -117,8 +120,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
         ? env.TIRION_ACCESS_LEVEL
         : "workspace",
     tirionSettingsPath: env.TIRION_SETTINGS_PATH?.trim() || "",
-    defaultRoutineModel: env.DEFAULT_ROUTINE_MODEL?.trim() || "gemini:gemini-2.5-flash",
-    defaultReasoningModel: env.DEFAULT_REASONING_MODEL?.trim() || "gemini:gemini-2.5-pro",
+    defaultRoutineModel: env.DEFAULT_ROUTINE_MODEL?.trim() || "gemini:gemini-3.5-flash-lite",
+    defaultReasoningModel: env.DEFAULT_REASONING_MODEL?.trim() || "gemini:gemini-3-flash-preview",
     ollamaBaseUrl: (env.OLLAMA_BASE_URL?.trim() || "http://localhost:11434").replace(/\/+$/, ""),
     nightShiftDurationSeconds: parseIntEnv(env.NIGHT_SHIFT_DURATION_SECONDS, 21600),
     nightShiftPollIntervalSeconds: parseIntEnv(env.NIGHT_SHIFT_POLL_INTERVAL_SECONDS, 300),

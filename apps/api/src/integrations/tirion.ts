@@ -183,7 +183,6 @@ export class TirionRunner {
         this.config.tirionAccessLevel,
         "--prompt-permission-mode",
         "allow-and-record",
-        `--writes-in=${input.worktreePath}`,
         "--format",
         "jsonl",
         "--result-file",
@@ -285,6 +284,17 @@ export class TirionRunner {
       }
 
       const usageRaw = (resultJson.usage ?? {}) as Record<string, unknown>;
+      const sessionUsageEv = [...events]
+        .reverse()
+        .find((ev) => ev.type === "session_usage" || ev.type === "completed");
+      const costData =
+        ((sessionUsageEv?.data as Record<string, unknown> | undefined)?.cost as Record<string, unknown> | undefined) ??
+        {};
+      const rawMicros = Number(costData.estimated_usd_micros ?? 0);
+      const parsedCostUsd = Number(
+        usageRaw.cost_usd ?? usageRaw.total_cost_usd ?? (rawMicros > 0 ? Number((rawMicros / 1_000_000).toFixed(6)) : 0)
+      );
+
       let sessionId: string | null = null;
       if (typeof resultJson.session_id === "string") {
         sessionId = resultJson.session_id;
@@ -308,9 +318,9 @@ export class TirionRunner {
             ? redactSecrets(resultJson.final_text)
             : redactSecrets(stdout).slice(0, 4000),
         usage: {
-          inputTokens: Number(usageRaw.input_tokens ?? usageRaw.prompt_tokens ?? 0),
-          outputTokens: Number(usageRaw.output_tokens ?? usageRaw.completion_tokens ?? 0),
-          costUsd: Number(usageRaw.cost_usd ?? usageRaw.total_cost_usd ?? 0)
+          inputTokens: Number(usageRaw.input_tokens ?? usageRaw.prompt_tokens ?? costData.input_tokens ?? 0),
+          outputTokens: Number(usageRaw.output_tokens ?? usageRaw.completion_tokens ?? costData.output_tokens ?? 0),
+          costUsd: parsedCostUsd
         },
         eventsCount: events.length,
         stderr: redactSecrets(stderr).slice(0, 4000)

@@ -5,7 +5,7 @@ NightGuard AI is a production-oriented autonomous multi-agent software engineeri
 ## Core Capabilities
 
 - **10 Specialized Omega Agents**: Supervisor, Repository Monitoring, Intelligent Issue Triage, Root Cause Analysis, Tirion Coding, Security Analysis, Automated Testing, SonarQube Quality, Pull Request, and Morning Report agents.
-- **Sonar Tirion Primary Coding Integration**: Executes `tirion --prompt ... --cd <worktree> --format jsonl --writes-in=<worktree>` inside isolated Git worktrees under Future AGI Omega's `SubagentSupervisor` + `LocalSandbox` (`FileSubagentSessionStore` + `createSubagentSessionReplay`, Cookbook Recipe 52) with Sonar Vortex checks. Never mutates `main` directly.
+- **Sonar Tirion Primary Coding Integration**: Executes `tirion --prompt ... --cd <worktree> --access workspace --format jsonl` inside isolated Git worktrees under Future AGI Omega's `SubagentSupervisor` + `LocalSandbox` (`FileSubagentSessionStore` + `createSubagentSessionReplay`, Cookbook Recipe 52) with Sonar Vortex checks. Never mutates `main` directly.
 - **Future AGI Omega Durable Execution**: Uses `@future-agi/omega-core`, `@future-agi/omega-sdk`, and `@future-agi/omega-memory` (`defineWorkflow`, `createWorkflowCheckpointer`, `SqliteWorkflowRunStore` / `PostgresWorkflowRunStore`, `SqliteOmegaDurableTaskJournalStore`, `SqliteMemoryStore`) with step-level idempotency keys and checkpoint recovery.
 - **Pull-the-Plug Crash Recovery**: Terminating the worker mid-task (`SIGKILL`) and restarting loads the last saved checkpoint, replays completed journal steps without repeating side effects or duplicating commits/PRs, and resumes unfinished work.
 - **Six-Hour Night Shift Mode**: Unattended overnight execution loop with worker heartbeats, configurable token/USD budgets, real timestamped execution logs in `runs/night-shift.log` and `runs/<workflow-id>/execution.jsonl`, and automatic Morning Report delivery (Dashboard, Markdown/JSON download, Slack, Discord, Email).
@@ -55,7 +55,7 @@ npm run night-shift -- --repo owner/repository --duration 21600 --mode night-shi
 
 - Zero hardcoded secrets; `.env.example` contains placeholders only.
 - Prompt-injection boundaries (`<untrusted_data>`) and secret redaction across logs, DB rows, and LLM prompts.
-- Isolated `git worktree` sandboxing with `--writes-in` confinement and minimal environment passthrough to Tirion subprocesses.
+- Isolated `git worktree` sandboxing with `--cd <worktree> --access workspace` confinement and minimal environment passthrough to Tirion subprocesses.
 - Human-in-the-loop approval required for merges, high-risk changes, and sensitive files.
 
 ## License

@@ -56,6 +56,14 @@ async function runPhase1Worker(baseDir: string): Promise<void> {
     WORKTREE_ROOT: path.join(baseDir, "worktrees"),
     RUNS_DIR: path.join(baseDir, "runs"),
     REPORTS_DIR: path.join(baseDir, "reports"),
+    GEMINI_API_KEY: "",
+    GOOGLE_API_KEY: "",
+    OPENAI_API_KEY: "",
+    ANTHROPIC_API_KEY: "",
+    OPENROUTER_API_KEY: "",
+    GROQ_API_KEY: "",
+    DEEPSEEK_API_KEY: "",
+    TIRION_BIN: "nonexistent-tirion-binary-crash-test",
     MAX_TASK_RETRIES: "2"
   });
   const runtime = await bootstrapRuntime(config);
@@ -104,7 +112,7 @@ async function runPhase1Worker(baseDir: string): Promise<void> {
         "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { add } from './math.js';\ntest('add works', () => assert.equal(add(2, 3), 5));\n",
         "utf8"
       );
-      const diff = await runtime.worktrees.inspectDiff(worktreePath);
+      const diff = await runtime.worktrees.inspectDiff(worktreePath, "main");
       const sha = await runtime.worktrees.commitWorktreeChanges(worktreePath, "fix: add()");
       return {
         sessionId: "sess_phase1_t1",
@@ -155,6 +163,14 @@ async function runPhase2Recovery(baseDir: string): Promise<void> {
     WORKTREE_ROOT: path.join(baseDir, "worktrees"),
     RUNS_DIR: path.join(baseDir, "runs"),
     REPORTS_DIR: path.join(baseDir, "reports"),
+    GEMINI_API_KEY: "",
+    GOOGLE_API_KEY: "",
+    OPENAI_API_KEY: "",
+    ANTHROPIC_API_KEY: "",
+    OPENROUTER_API_KEY: "",
+    GROQ_API_KEY: "",
+    DEEPSEEK_API_KEY: "",
+    TIRION_BIN: "nonexistent-tirion-binary-crash-test",
     MAX_TASK_RETRIES: "2"
   });
   const runtime = await bootstrapRuntime(config);
@@ -191,7 +207,7 @@ async function runPhase2Recovery(baseDir: string): Promise<void> {
             "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { add, mul } from './math.js';\ntest('add works', () => assert.equal(add(2, 3), 5));\ntest('mul works', () => assert.equal(mul(3, 4), 12));\n",
             "utf8"
           );
-          const diff = await runtime.worktrees.inspectDiff(worktreePath);
+          const diff = await runtime.worktrees.inspectDiff(worktreePath, "main");
           const sha = await runtime.worktrees.commitWorktreeChanges(worktreePath, "fix: mul()");
           return {
             sessionId: "sess_phase2_t2",
@@ -267,7 +283,18 @@ async function runCoordinator(): Promise<void> {
     await new Promise<void>((resolve, reject) => {
       const child = spawn(process.execPath, [tsxCli, THIS_FILE, "--phase1", baseDir], {
         stdio: ["ignore", "pipe", "pipe"],
-        shell: false
+        shell: false,
+        env: {
+          ...process.env,
+          NODE_ENV: "test",
+          GEMINI_API_KEY: "",
+          GOOGLE_API_KEY: "",
+          OPENAI_API_KEY: "",
+          ANTHROPIC_API_KEY: "",
+          OPENROUTER_API_KEY: "",
+          GROQ_API_KEY: "",
+          DEEPSEEK_API_KEY: ""
+        }
       });
       let output = "";
       let killed = false;
@@ -295,7 +322,18 @@ async function runCoordinator(): Promise<void> {
     await new Promise<void>((resolve, reject) => {
       const child = spawn(process.execPath, [tsxCli, THIS_FILE, "--phase2", baseDir], {
         stdio: ["ignore", "pipe", "pipe"],
-        shell: false
+        shell: false,
+        env: {
+          ...process.env,
+          NODE_ENV: "test",
+          GEMINI_API_KEY: "",
+          GOOGLE_API_KEY: "",
+          OPENAI_API_KEY: "",
+          ANTHROPIC_API_KEY: "",
+          OPENROUTER_API_KEY: "",
+          GROQ_API_KEY: "",
+          DEEPSEEK_API_KEY: ""
+        }
       });
       let stdout = "";
       let stderr = "";
