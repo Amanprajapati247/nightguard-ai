@@ -1,0 +1,42 @@
+{
+  "name": "nightguard-ai",
+  "version": "1.0.0",
+  "private": true,
+  "description": "NightGuard AI — Autonomous Self-Healing Software Engineering Platform powered by Future AGI Omega, Sonar Tirion, and SonarQube Cloud",
+  "license": "MIT",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:api": "npm --workspace @nightguard/api run dev",
+    "dev:web": "npm --workspace @nightguard/web run dev",
+    "build": "npm --workspace @nightguard/shared run build && npm --workspace @nightguard/api run build && npm --workspace @nightguard/web run build",
+    "typecheck": "npm --workspace @nightguard/shared run typecheck && npm --workspace @nightguard/api run typecheck && npm --workspace @nightguard/web run typecheck",
+    "lint": "eslint packages/shared/src apps/api/src apps/web/src",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "test:recovery": "tsx apps/api/src/scripts/crash-recovery-test.ts",
+    "night-shift": "tsx apps/api/src/scripts/run-night-shift.ts",
+    "db:migrate": "tsx apps/api/src/scripts/migrate.ts",
+    "report:generate": "tsx apps/api/src/scripts/generate-report.ts"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.18.0",
+    "@types/node": "^22.10.5",
+    "@vitejs/plugin-react": "^4.3.4",
+    "@vitest/coverage-v8": "^3.0.4",
+    "eslint": "^9.18.0",
+    "jsdom": "^26.0.0",
+    "@testing-library/react": "^16.2.0",
+    "@testing-library/jest-dom": "^6.6.3",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3",
+    "typescript-eslint": "^8.21.0",
+    "vitest": "^3.0.4"
+  }
+}
