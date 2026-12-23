@@ -10,6 +10,9 @@ jobs:
   verify:
     name: Lint, Typecheck, Test & Coverage
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
     steps:
       - uses: actions/checkout@v4
         with:
@@ -41,32 +44,17 @@ jobs:
       - name: Build API and Next.js Web
         run: npm run build
 
-      - name: Check SonarQube Cloud configuration
-        id: sonar_cfg
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-          SONAR_ORG: ${{ vars.SONAR_ORGANIZATION }}
-          SONAR_KEY: ${{ vars.SONAR_PROJECT_KEY }}
-        run: |
-          if [ -n "${SONAR_TOKEN}" ]; then
-            echo "enabled=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "enabled=false" >> "$GITHUB_OUTPUT"
-          fi
-          ARGS=""
-          if [ -n "${SONAR_ORG}" ]; then
-            ARGS="${ARGS} -Dsonar.organization=${SONAR_ORG}"
-          fi
-          if [ -n "${SONAR_KEY}" ]; then
-            ARGS="${ARGS} -Dsonar.projectKey=${SONAR_KEY}"
-          fi
-          echo "args=${ARGS}" >> "$GITHUB_OUTPUT"
+      - name: Authenticate SonarQube Cloud (OIDC)
+        if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork == false }}
+        id: sonar_auth
+        uses: SonarSource/sonarqube-auth-action@v1.2
 
       - name: SonarQube Cloud Scan
-        if: steps.sonar_cfg.outputs.enabled == 'true'
-        uses: SonarSource/sonarqube-scan-action@v4
+        if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork == false }}
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16
         env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          args: ${{ steps.sonar_cfg.outputs.args }}
+          args: >
+            -Dsonar.organization=${{ steps.sonar_auth.outputs.organization }}
+            -Dsonar.projectKey=${{ steps.sonar_auth.outputs.project-key }}
