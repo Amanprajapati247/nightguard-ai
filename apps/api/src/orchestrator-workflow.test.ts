@@ -4,6 +4,8 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { loadConfig } from "./config/env.js";
+import { NightGuardAgentSuite } from "./agents/specialists.js";
+import { OmegaLlmRouter } from "./integrations/llm-router.js";
 import { buildApp } from "./app.js";
 import { bootstrapRuntime } from "./server.js";
 
@@ -259,5 +261,74 @@ describe("Autonomous Orchestration, Retry Loop, Security Gate, Approval Policy &
     });
     expect(firstIssue.classification).toBe("SECURITY");
     expect(dupIssue.duplicateOfIssueId).toBe(firstIssue.id);
+
+    // Exercise LLM JSON extraction paths in Triage, RCA, and Independent Verification
+    const mockLlm = new OmegaLlmRouter(runtime.config, runtime.repo, (spec) => ({
+      id: spec,
+      supports: ["text"] as const,
+      generate: async (req) => {
+        const promptText = JSON.stringify(req);
+        if (promptText.includes("Triage")) {
+          return {
+            content:
+              '```json\n{"classification":"BUG","severity":"HIGH","complexity":"LOW","affectedComponents":["calc.js"],"resolutionStrategy":"Fix multiply"}\n```',
+            usage: { inputTokens: 10, outputTokens: 10, totalTokens: 20 }
+          };
+        }
+        if (promptText.includes("Root Cause")) {
+          return {
+            content:
+              '{"probableRootCause":"adds instead of multiplying","affectedFiles":["calc.js"],"affectedSymbols":["multiply"],"remediationPlan":"change + to *","confidence":0.94,"evidence":["calc.js:1"]}',
+            usage: { inputTokens: 10, outputTokens: 10, totalTokens: 20 }
+          };
+        }
+        return {
+          content: '{"approved":true,"reviewerNotes":"Verified cleanly","missingEvidence":[]}',
+          usage: { inputTokens: 10, outputTokens: 10, totalTokens: 20 }
+        };
+      }
+    }));
+
+    const llmSuite = new NightGuardAgentSuite(
+      runtime.config,
+      runtime.repo,
+      runtime.omegaInfra.memoryStore,
+      runtime.github,
+      runtime.sonar,
+      runtime.tirion,
+      runtime.worktrees,
+      mockLlm,
+      runtime.notifications,
+      runtime.logger
+    );
+    const triagedLlm = await llmSuite.runIssueTriage(boundedWf.id, repo, {
+      externalId: "llm-triage-1",
+      source: "cli",
+      title: "multiply bug",
+      description: "multiply returns sum"
+    });
+    expect(triagedLlm.classification).toBe("BUG");
+    expect(triagedLlm.severity).toBe("HIGH");
+    expect(triagedLlm.resolutionStrategy).toBe("Fix multiply");
+
+    const tasks = await runtime.repo.listTasks({ workflowId: boundedWf.id });
+    const targetTask = tasks[0] ?? (await runtime.repo.createTaskIdempotent({
+      workflowId: boundedWf.id,
+      repositoryId: repo.id,
+      issueId: triagedLlm.id,
+      idempotencyKey: "llm-verify-task-1",
+      title: "Fix multiply"
+    })).task;
+    const rcaLlm = await llmSuite.runRootCauseAnalysis(boundedWf.id, targetTask, triagedLlm, fixtureRepoDir, "Expected 12");
+    expect(rcaLlm.analysisSource).toBe("llm");
+    const verifyLlm = await llmSuite.runIndependentVerification(
+      boundedWf.id,
+      targetTask,
+      "+ return a * b;",
+      { passed: true, totalTests: 1, passedTests: 1, failedTests: 0, skippedTests: 0, flakyDetected: false, durationMs: 10, command: "node --test", outputLog: "1 passed" },
+      { passed: true, maxSeverity: "NONE", findings: [] },
+      { passed: true, qualityGateStatus: "OK", bugs: 0, vulnerabilities: 0, codeSmells: 0, coverage: 90, issuesCount: 0, blockingReasons: [] }
+    );
+    expect(verifyLlm.approved).toBe(true);
   });
 });

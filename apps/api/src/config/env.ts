@@ -12,8 +12,8 @@ const FIXED_GIT_CANDIDATES =
     ? ["C:\\Program Files\\Git\\cmd\\git.exe", "C:\\Program Files (x86)\\Git\\cmd\\git.exe"]
     : ["/usr/bin/git", "/usr/local/bin/git", "/opt/homebrew/bin/git"];
 
-export function resolveFixedGitExecutable(): string {
-  for (const candidate of FIXED_GIT_CANDIDATES) {
+export function resolveFixedGitExecutable(candidates: readonly string[] = FIXED_GIT_CANDIDATES): string {
+  for (const candidate of candidates) {
     if (existsSync(candidate)) {
       return candidate;
     }

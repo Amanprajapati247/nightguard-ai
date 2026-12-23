@@ -27,7 +27,8 @@ export default defineConfig({
       reportsDirectory: "./coverage",
       include: [
         "packages/shared/src/**/*.ts",
-        "apps/api/src/**/*.ts"
+        "apps/api/src/**/*.ts",
+        "apps/web/src/lib/**/*.ts"
       ],
       exclude: [
         "**/*.test.ts",

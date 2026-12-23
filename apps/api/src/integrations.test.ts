@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { loadConfig } from "./config/env.js";
+import { loadConfig, resolveFixedGitExecutable } from "./config/env.js";
 import { GitHubService, GitHubClientError } from "./integrations/github.js";
 import { GitWorktreeManager } from "./integrations/git-worktree.js";
 import { SonarQubeService } from "./integrations/sonarqube.js";
@@ -286,6 +286,8 @@ describe("Integrations: GitHub, SonarQube, LLM Router, Notifications", () => {
       expect(sessions.some((s) => s.id === res.omegaSubagentSessionId && s.replayId !== null)).toBe(true);
 
       const wt = new GitWorktreeManager(config);
+      expect(existsSync(resolveFixedGitExecutable())).toBe(true);
+      expect(() => resolveFixedGitExecutable(["/nonexistent-nightguard/git"])).toThrow(/Git executable/);
       await expect(wt.createIsolatedWorktree(tmpOmegaDir, "main", "main")).rejects.toThrow(/protected branch/);
       await expect(wt.pushBranch(tmpOmegaDir, "main")).rejects.toThrow(/main\/master/);
     } finally {
