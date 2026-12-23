@@ -59,6 +59,9 @@ export default function NightShiftPage() {
       ? Math.max(shift.elapsedSeconds, Math.floor((tickNow - Date.parse(shift.startedAt)) / 1000))
       : shift?.elapsedSeconds ?? 0;
 
+  const targetSec = shift?.targetDurationSeconds ?? durationHours * 3600;
+  const pct = targetSec > 0 ? Math.min(100, Math.round((liveElapsed / targetSec) * 100)) : 0;
+
   const formatDuration = (sec: number) => {
     const h = Math.floor(sec / 3600);
     const m = Math.floor((sec % 3600) / 60);
@@ -87,11 +90,9 @@ export default function NightShiftPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
+        <div className="flex items-center gap-3">
           <h1 className="text-xl font-bold tracking-tight">Night Shift Monitor</h1>
-          <p className="text-xs text-[var(--muted)]">
-            Six-hour unattended execution telemetry, real wall-clock progress, live JSONL logs, and fault recovery queue.
-          </p>
+          <StatusPill status={shift?.active ? "ACTIVE" : "IDLE"} />
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -99,7 +100,7 @@ export default function NightShiftPage() {
             aria-label="Night shift repository"
             value={repoId}
             onChange={(e) => setRepoId(e.target.value)}
-            className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs"
+            className="ng-glass rounded-xl px-3 py-1.5 text-xs outline-none"
           >
             {repos.map((r) => (
               <option key={r.id} value={r.id}>
@@ -115,7 +116,7 @@ export default function NightShiftPage() {
             aria-label="Duration in hours"
             value={durationHours}
             onChange={(e) => setDurationHours(Number(e.target.value))}
-            className="w-20 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs"
+            className="w-18 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-1.5 text-xs tabular-nums"
           />
           <span className="text-xs text-[var(--muted)]">hrs</span>
           {shift?.active ? (
@@ -129,80 +130,95 @@ export default function NightShiftPage() {
               Start Night Shift
             </Button>
           )}
-          <Button variant="ghost" size="sm" onClick={() => void load()}>
+          <Button variant="ghost" size="sm" onClick={() => void load()} aria-label="Refresh shift">
             <RefreshCw className="h-4 w-4" />
           </Button>
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <MetricTile label="Status" value={shift?.active ? "ACTIVE" : "IDLE"} hint={shift?.workflowId ?? "Standby"} />
         <MetricTile
-          label="Workflow Status"
-          value={shift?.active ? "ACTIVE" : "IDLE"}
-          hint={shift?.workflowId ?? "No active run"}
-        />
-        <MetricTile
-          label="Elapsed Duration"
+          label="Wall Clock"
           value={formatDuration(liveElapsed)}
-          hint={`Target: ${formatDuration(shift?.targetDurationSeconds ?? durationHours * 3600)}`}
+          hint={`Target ${formatDuration(targetSec)}`}
+          percent={pct}
+          tone="sky"
         />
-        <MetricTile label="Repository Polls" value={shift?.pollsCompleted ?? 0} hint={`Worker: ${shift?.workerId ?? "-"}`} />
-        <MetricTile label="Dead-Letter Tasks" value={dlq.length} hint="Exhausted retries requiring review" />
+        <MetricTile label="Polls" value={shift?.pollsCompleted ?? 0} hint={shift?.workerId ?? "-"} />
+        <MetricTile label="Dead-Letter" value={dlq.length} hint="Escalated tasks" />
       </div>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         <Card className="xl:col-span-2">
-          <CardHeader title="Live Timestamped Execution Logs" subtitle="Persisted to PostgreSQL/SQLite and runs/<workflowId>/execution.jsonl" />
-          <CardBody className="max-h-96 overflow-y-auto rounded-b-xl bg-[#070b14] p-4 font-mono text-[11px] leading-relaxed">
+          <CardHeader title="Execution Console" subtitle="runs/night-shift.log • execution.jsonl" />
+          <CardBody className="max-h-96 overflow-y-auto rounded-b-2xl bg-[#050912] p-4 font-mono text-[11px] leading-relaxed">
             {liveEvents.slice(0, 10).map((e) => (
               <div key={e.id} className="text-sky-300">
-                [{e.timestamp}] [{e.agentRole ?? e.type}] {e.message}
+                [{e.timestamp.slice(11, 19)}] [{e.agentRole ?? e.type}] {e.message}
               </div>
             ))}
-            {logs.map((l) => (
-              <div
-                key={l.id}
-                className={
-                  l.level === "ERROR"
-                    ? "text-rose-400"
-                    : l.level === "WARN"
-                      ? "text-amber-300"
-                      : "text-slate-300"
-                }
-              >
-                [{l.timestamp}] [{l.level}] [{l.event_type}] {l.message}
-              </div>
-            ))}
+            {logs.length === 0 && liveEvents.length === 0 ? (
+              <div className="text-slate-500">Awaiting overnight events...</div>
+            ) : (
+              logs.map((l) => (
+                <div
+                  key={l.id}
+                  className={
+                    l.level === "ERROR"
+                      ? "text-rose-400"
+                      : l.level === "WARN"
+                        ? "text-amber-300"
+                        : "text-slate-300"
+                  }
+                >
+                  [{l.timestamp.slice(11, 19)}] [{l.level}] {l.event_type} — {l.message}
+                </div>
+              ))
+            )}
           </CardBody>
         </Card>
 
         <div className="space-y-6">
           <Card>
-            <CardHeader title="Active Task Queue" subtitle={`${tasks.length} tracked task(s)`} />
-            <CardBody className="max-h-56 space-y-2 overflow-y-auto text-xs">
-              {tasks.slice(0, 10).map((t) => (
-                <div key={t.id} className="flex items-center justify-between gap-2 rounded-lg border border-[var(--border)] px-3 py-2">
-                  <div className="min-w-0">
-                    <div className="truncate font-medium">{t.title}</div>
-                    <div className="text-[10px] text-[var(--muted)]">
-                      Step: {t.currentStep} • Attempt {t.attempt}
+            <CardHeader title="Task Queue" subtitle={`${tasks.length} tracked`} />
+            <CardBody className="max-h-52 space-y-2 overflow-y-auto text-xs">
+              {tasks.length === 0 ? (
+                <div className="text-[var(--muted)]">Queue empty.</div>
+              ) : (
+                tasks.slice(0, 10).map((t) => (
+                  <div
+                    key={t.id}
+                    className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2"
+                  >
+                    <div className="min-w-0">
+                      <div className="truncate font-medium">{t.title}</div>
+                      <div className="font-mono text-[10px] text-[var(--muted)]">
+                        {t.currentStep} • #{t.attempt}
+                      </div>
                     </div>
+                    <StatusPill status={t.state} />
                   </div>
-                  <StatusPill status={t.state} />
-                </div>
-              ))}
+                ))
+              )}
             </CardBody>
           </Card>
 
           <Card>
-            <CardHeader title="Resource & Token Consumption" subtitle="Tokens consumed per agent" />
+            <CardHeader title="Token Velocity" />
             <CardBody className="h-44">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={usageByAgent}>
-                  <XAxis dataKey="agent_role" tick={{ fontSize: 10, fill: "#94a3b8" }} />
-                  <YAxis tick={{ fontSize: 10, fill: "#94a3b8" }} />
+                  <defs>
+                    <linearGradient id="ngArea" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#38bdf8" stopOpacity={0.45} />
+                      <stop offset="100%" stopColor="#38bdf8" stopOpacity={0.02} />
+                    </linearGradient>
+                  </defs>
+                  <XAxis dataKey="agent_role" tick={{ fontSize: 10, fill: "#8b9bb6" }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 10, fill: "#8b9bb6" }} axisLine={false} tickLine={false} />
                   <Tooltip />
-                  <Area type="monotone" dataKey="tokens" stroke="#38bdf8" fill="#0ea5e933" />
+                  <Area type="monotone" dataKey="tokens" stroke="#38bdf8" strokeWidth={2} fill="url(#ngArea)" />
                 </AreaChart>
               </ResponsiveContainer>
             </CardBody>
@@ -212,13 +228,13 @@ export default function NightShiftPage() {
 
       {dlq.length > 0 ? (
         <Card>
-          <CardHeader title="Fault Recovery & Dead-Letter Queue" subtitle="Tasks that exceeded retry budgets" />
+          <CardHeader title="Dead-Letter Escalations" />
           <CardBody className="space-y-2 text-xs">
             {dlq.map((item) => (
-              <div key={item.id} className="rounded-lg border border-rose-500/30 bg-rose-500/5 p-3">
-                <div className="flex justify-between font-mono">
+              <div key={item.id} className="rounded-xl border border-rose-500/35 bg-rose-500/10 p-3">
+                <div className="flex justify-between font-mono text-[11px]">
                   <span>Task {item.task_id}</span>
-                  <span>Attempts: {item.attempts}</span>
+                  <span>{item.attempts} tries</span>
                 </div>
                 <p className="mt-1 text-rose-300">{item.reason}</p>
               </div>

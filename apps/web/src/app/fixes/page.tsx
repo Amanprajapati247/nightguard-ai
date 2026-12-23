@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Check, GitPullRequest, RefreshCw, RotateCcw, X } from "lucide-react";
 import { apiFetch } from "../../lib/api";
-import { Button, Card, CardBody, CardHeader, EmptyState, StatusPill } from "../../components/ui";
+import { Button, Card, CardBody, CardHeader, EmptyState, RadialRing, StatusPill } from "../../components/ui";
 
 interface CodeChange {
   id: string;
@@ -81,8 +81,8 @@ export default function FixesPage() {
       setSelected(res.codeChange);
       setMessage(
         res.pullRequest?.url
-          ? `Approved and created Pull Request: ${res.pullRequest.url}`
-          : `Decision recorded: ${decision}`
+          ? `Approved • PR: ${res.pullRequest.url}`
+          : `Decision: ${decision}`
       );
       await load();
     } catch (err) {
@@ -93,27 +93,27 @@ export default function FixesPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <div>
+        <div className="flex items-center gap-3">
           <h1 className="text-xl font-bold tracking-tight">Code Fix Explorer</h1>
-          <p className="text-xs text-[var(--muted)]">
-            Inspect Tirion-generated diffs, explainable risk breakdowns, test verification, and approve PRs safely.
-          </p>
+          <span className="ng-glass rounded-full px-2.5 py-0.5 font-mono text-[10px] font-semibold text-sky-400">
+            {changes.length} PATCHES
+          </span>
         </div>
-        <Button variant="ghost" size="sm" onClick={() => void load()}>
+        <Button variant="ghost" size="sm" onClick={() => void load()} aria-label="Refresh code fixes">
           <RefreshCw className="h-4 w-4" />
         </Button>
       </div>
 
       {message ? (
-        <div className="rounded-lg border border-sky-500/30 bg-sky-500/10 px-4 py-2 text-xs text-sky-300">
+        <div className="ng-glass animate-ng-in rounded-xl border-sky-500/35 px-4 py-2 text-xs text-sky-400">
           {message}
         </div>
       ) : null}
 
       {changes.length === 0 ? (
         <EmptyState
-          title="No generated code changes yet"
-          description="Once Tirion completes a remediation task in an isolated branch, its diff, test evidence, and risk breakdown appear here."
+          title="No generated patches"
+          description="Tirion commits isolated diffs, test proof, and risk scores here once validated."
         />
       ) : (
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-4">
@@ -122,22 +122,21 @@ export default function FixesPage() {
               <div
                 key={c.id}
                 onClick={() => setSelected(c)}
-                className={`cursor-pointer rounded-xl border p-3.5 text-xs ${
-                  selected?.id === c.id
-                    ? "border-sky-500 bg-sky-500/10"
-                    : "border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-2)]"
+                className={`ng-glass cursor-pointer rounded-2xl p-3.5 text-xs transition-all duration-200 hover:-translate-y-0.5 ${
+                  selected?.id === c.id ? "border-sky-400/60 bg-sky-500/12" : ""
                 }`}
               >
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-[11px] text-[var(--muted)]">{c.branchName}</span>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="truncate font-mono text-[10px] text-[var(--muted)]">{c.branchName}</span>
                   <StatusPill status={c.approvalStatus} />
                 </div>
-                <div className="mt-1 font-semibold line-clamp-2">{c.summary}</div>
-                <div className="mt-1.5 flex items-center justify-between text-[11px] text-[var(--muted)]">
+                <div className="mt-1.5 font-semibold line-clamp-2">{c.summary}</div>
+                <div className="mt-2 flex items-center justify-between font-mono text-[10px] text-[var(--muted)]">
                   <span>
-                    +{c.linesAdded} / -{c.linesDeleted} ({c.filesChanged.length} files)
+                    <span className="text-emerald-400">+{c.linesAdded}</span> /{" "}
+                    <span className="text-rose-400">-{c.linesDeleted}</span>
                   </span>
-                  <span>Risk {c.riskScore}/100</span>
+                  <span>Risk {c.riskScore}</span>
                 </div>
               </div>
             ))}
@@ -147,112 +146,135 @@ export default function FixesPage() {
             <div className="space-y-4 xl:col-span-3">
               <Card>
                 <CardHeader
-                  title={`Branch: ${selected.branchName}`}
-                  subtitle={`Commit: ${selected.commitSha ?? "uncommitted"} • Risk ${selected.riskScore}/100 (${selected.riskLevel})`}
-                  action={<StatusPill status={selected.approvalStatus} />}
+                  title={selected.branchName}
+                  subtitle={`${selected.commitSha?.slice(0, 8) ?? "pending"} • ${selected.filesChanged.length} file(s)`}
+                  action={
+                    <div className="flex items-center gap-3">
+                      <RadialRing
+                        percent={selected.riskScore}
+                        size={42}
+                        tone={selected.riskScore >= 60 ? "rose" : selected.riskScore >= 30 ? "amber" : "emerald"}
+                        label={`${selected.riskScore}`}
+                      />
+                      <StatusPill status={selected.approvalStatus} />
+                    </div>
+                  }
                 />
                 <CardBody className="space-y-4">
-                  <p className="text-xs text-[var(--muted)]">{selected.summary}</p>
-
-                  {taskDetail?.rca ? (
-                    <div className="rounded-lg border border-[var(--border)] bg-[var(--surface-2)] p-3 text-xs space-y-1">
+                  {taskDetail?.rca?.probableRootCause ? (
+                    <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-3 text-xs">
                       <div className="flex items-center justify-between">
-                        <span className="font-semibold">Root Cause & Fix Rationale</span>
+                        <span className="text-[10px] font-semibold uppercase tracking-wider text-sky-400">Root Cause</span>
                         {typeof taskDetail.rca.confidence === "number" ? (
-                          <span className="font-mono text-[11px] text-sky-400">
-                            Confidence {Math.round(taskDetail.rca.confidence * 100)}%
+                          <span className="font-mono text-[10px] text-emerald-400">
+                            {Math.round(taskDetail.rca.confidence * 100)}% conf
                           </span>
                         ) : null}
                       </div>
-                      {taskDetail.rca.probableRootCause ? (
-                        <p className="text-[var(--muted)]">{taskDetail.rca.probableRootCause}</p>
-                      ) : null}
-                      {taskDetail.rca.remediationPlan ? (
-                        <p className="text-[11px] text-[var(--muted)]">Plan: {taskDetail.rca.remediationPlan}</p>
-                      ) : null}
+                      <p className="mt-1 text-[var(--text)]">{taskDetail.rca.probableRootCause}</p>
                     </div>
                   ) : null}
 
-                  <div className="rounded-lg border border-[var(--border)] bg-[#0b111d] p-3 font-mono text-[11px] leading-relaxed overflow-x-auto max-h-96">
-                    {(selected.diffText || "No diff available.").split(/\r?\n/).map((line, idx) => {
-                      const cls = line.startsWith("+") && !line.startsWith("+++")
-                        ? "bg-emerald-500/15 text-emerald-300"
-                        : line.startsWith("-") && !line.startsWith("---")
-                          ? "bg-rose-500/15 text-rose-300"
-                          : line.startsWith("@@")
-                            ? "text-sky-400"
-                            : "text-slate-300";
-                      return (
-                        <div key={idx} className={`whitespace-pre px-1 ${cls}`}>
-                          {line || " "}
-                        </div>
-                      );
-                    })}
+                  <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-[#060a14]">
+                    <div className="flex items-center justify-between border-b border-slate-800 px-3.5 py-2 font-mono text-[10px] text-slate-400">
+                      <span>{selected.filesChanged.join(", ") || "diff"}</span>
+                      <span>
+                        +{selected.linesAdded} / -{selected.linesDeleted}
+                      </span>
+                    </div>
+                    <div className="max-h-96 overflow-x-auto p-3 font-mono text-[11px] leading-relaxed">
+                      {(selected.diffText || "No diff available.").split(/\r?\n/).map((line, idx) => {
+                        const cls =
+                          line.startsWith("+") && !line.startsWith("+++")
+                            ? "bg-emerald-500/15 text-emerald-300"
+                            : line.startsWith("-") && !line.startsWith("---")
+                              ? "bg-rose-500/15 text-rose-300"
+                              : line.startsWith("@@")
+                                ? "text-sky-400"
+                                : "text-slate-300";
+                        return (
+                          <div key={idx} className={`whitespace-pre px-1 ${cls}`}>
+                            {line || " "}
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
 
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                    <div className="rounded-lg border border-[var(--border)] p-3 text-xs">
-                      <h4 className="font-semibold">Explainable Risk Score ({selected.riskScore}/100)</h4>
-                      <div className="mt-2 space-y-1.5">
+                    <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-3.5 text-xs">
+                      <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--muted)]">
+                        Risk Breakdown ({selected.riskScore}/100)
+                      </div>
+                      <div className="mt-2.5 space-y-2">
                         {selected.riskBreakdown.map((f, i) => (
-                          <div key={i} className="flex justify-between gap-2 text-[11px]">
-                            <span className="text-[var(--muted)]">{f.reason}</span>
-                            <span className="shrink-0 font-mono font-semibold">
-                              +{f.points}/{f.weight}
-                            </span>
+                          <div key={i} className="space-y-1 text-[11px]">
+                            <div className="flex justify-between gap-2">
+                              <span className="truncate text-[var(--text)]">{f.reason}</span>
+                              <span className="shrink-0 font-mono text-[var(--muted)]">
+                                {f.points}/{f.weight}
+                              </span>
+                            </div>
+                            <div className="h-1 w-full overflow-hidden rounded-full bg-slate-800/60">
+                              <div
+                                className="h-full rounded-full bg-sky-400"
+                                style={{ width: `${f.weight > 0 ? Math.min(100, (f.points / f.weight) * 100) : 0}%` }}
+                              />
+                            </div>
                           </div>
                         ))}
                       </div>
                     </div>
 
-                    <div className="rounded-lg border border-[var(--border)] p-3 text-xs">
-                      <h4 className="font-semibold">Tests & Security Verification</h4>
-                      <div className="mt-2 space-y-1.5">
+                    <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-3.5 text-xs">
+                      <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--muted)]">
+                        Verification Gates
+                      </div>
+                      <div className="mt-2.5 space-y-2">
                         {taskDetail?.tests.map((t) => (
                           <div key={t.id} className="flex items-center justify-between text-[11px]">
-                            <span className="font-mono">{t.phase} ({t.passed_tests}/{t.total_tests})</span>
+                            <span className="font-mono">
+                              {t.phase} ({t.passed_tests}/{t.total_tests})
+                            </span>
                             <StatusPill status={t.passed ? "PASSED" : "FAILED"} />
-                          </div>
-                        ))}
-                        {taskDetail?.security.map((s) => (
-                          <div key={s.id} className="flex items-center justify-between text-[11px] text-rose-400">
-                            <span>{s.title}</span>
-                            <StatusPill status={s.severity} />
                           </div>
                         ))}
                         {taskDetail?.qualityGates.map((qg) => (
                           <div key={qg.id} className="flex items-center justify-between text-[11px]">
                             <span className="font-mono">
-                              SonarQube {qg.phase} (bugs:{qg.bugs_count}, vulns:{qg.vulnerabilities_count}, smells:{qg.code_smells_count})
+                              Sonar {qg.phase} ({qg.bugs_count}B/{qg.vulnerabilities_count}V)
                             </span>
                             <StatusPill status={qg.status} />
                           </div>
                         ))}
-                        {!taskDetail?.tests.length && !taskDetail?.security.length && !taskDetail?.qualityGates.length ? (
-                          <p className="text-[11px] text-[var(--muted)]">No verification rows linked yet.</p>
-                        ) : null}
+                        {taskDetail?.security.map((s) => (
+                          <div key={s.id} className="flex items-center justify-between text-[11px] text-rose-400">
+                            <span className="truncate">{s.title}</span>
+                            <StatusPill status={s.severity} />
+                          </div>
+                        ))}
                       </div>
                     </div>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-4">
                     <input
-                      placeholder="Reviewer comment (optional)"
+                      placeholder="Review note (optional)"
                       value={comment}
                       onChange={(e) => setComment(e.target.value)}
-                      className="min-w-[220px] flex-1 rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-xs"
+                      className="min-w-[200px] flex-1 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-xs outline-none focus:border-sky-400"
                     />
                     <Button size="sm" onClick={() => void decide("APPROVED", false)}>
                       <Check className="h-3.5 w-3.5" />
-                      Approve Fix
+                      Approve
                     </Button>
                     <Button size="sm" variant="secondary" onClick={() => void decide("APPROVED", true)}>
                       <GitPullRequest className="h-3.5 w-3.5" />
-                      Approve & Open GitHub PR
+                      Approve & Open PR
                     </Button>
                     <Button size="sm" variant="secondary" onClick={() => void decide("REVISION_REQUESTED")}>
                       <RotateCcw className="h-3.5 w-3.5" />
-                      Request Revision
+                      Revise
                     </Button>
                     <Button size="sm" variant="danger" onClick={() => void decide("REJECTED")}>
                       <X className="h-3.5 w-3.5" />

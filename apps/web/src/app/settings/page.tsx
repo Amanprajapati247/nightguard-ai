@@ -85,12 +85,12 @@ export default function SettingsPage() {
 
   return (
     <form onSubmit={save} className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight">Settings & Guardrails</h1>
-          <p className="text-xs text-[var(--muted)]">
-            Configure SonarQube Cloud, Omega LLM routing, cost budgets, Night Shift schedule, and approval policies. API secrets stay server-side in .env.
-          </p>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <h1 className="text-xl font-bold tracking-tight">Settings</h1>
+          <span className="ng-glass rounded-full px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-sky-400">
+            {settings.storageDriver}
+          </span>
         </div>
         <Button type="submit" size="sm" disabled={saving}>
           <Save className="h-3.5 w-3.5" />
@@ -99,29 +99,30 @@ export default function SettingsPage() {
       </div>
 
       {message ? (
-        <div className="rounded-lg border border-sky-500/30 bg-sky-500/10 px-4 py-2 text-xs text-sky-300">
+        <div className="ng-glass animate-ng-in rounded-xl border-sky-500/35 px-4 py-2 text-xs text-sky-400">
           {message}
         </div>
       ) : null}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader title="GitHub & SonarQube Cloud" subtitle="Credential readiness & target project" />
+        <Card delayMs={40}>
+          <CardHeader title="GitHub & SonarQube" subtitle="Server tokens stay in .env" />
           <CardBody className="space-y-3 text-xs">
-            <div className="flex items-center justify-between">
-              <span>GitHub PAT / App Token</span>
-              <StatusPill status={settings.githubTokenConfigured ? "OK" : "OFFLINE"} />
+            <div className="grid grid-cols-2 gap-2">
+              <div className="flex items-center justify-between rounded-xl bg-[var(--surface-2)] px-3 py-2">
+                <span>GitHub</span>
+                <StatusPill status={settings.githubTokenConfigured ? "OK" : "OFFLINE"} />
+              </div>
+              <div className="flex items-center justify-between rounded-xl bg-[var(--surface-2)] px-3 py-2">
+                <span>SonarCloud</span>
+                <StatusPill status={settings.sonarTokenConfigured ? "OK" : "OFFLINE"} />
+              </div>
             </div>
-            <div className="flex items-center justify-between">
-              <span>SonarQube Cloud Token</span>
-              <StatusPill status={settings.sonarTokenConfigured ? "OK" : "OFFLINE"} />
-            </div>
-            <div className="flex items-center justify-between">
-              <span>Storage Engine</span>
-              <span className="font-mono uppercase">{settings.storageDriver}</span>
-            </div>
+
             <label className="block">
-              <span className="text-[var(--muted)]">Authorized Repositories Allowlist (comma-separated owner/repo)</span>
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--muted)]">
+                Authorized Repos (owner/repo)
+              </span>
               <input
                 value={settings.authorizedRepos.join(", ")}
                 onChange={(e) =>
@@ -134,128 +135,129 @@ export default function SettingsPage() {
                   })
                 }
                 placeholder="owner/repo-one, owner/repo-two"
-                className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 font-mono"
+                className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 font-mono outline-none focus:border-sky-400"
               />
             </label>
+
             <div className="grid grid-cols-2 gap-3">
               <label className="block">
-                <span className="text-[var(--muted)]">SonarCloud Region</span>
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--muted)]">Region</span>
                 <select
                   value={settings.sonarCloudRegion}
                   onChange={(e) => setSettings({ ...settings, sonarCloudRegion: e.target.value as "us" | "eu" })}
-                  className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2"
+                  className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 outline-none focus:border-sky-400"
                 >
                   <option value="us">US (sonarcloud.io)</option>
                   <option value="eu">EU</option>
                 </select>
               </label>
               <label className="block">
-                <span className="text-[var(--muted)]">SonarCloud Organization</span>
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--muted)]">Org Key</span>
                 <input
                   value={settings.sonarOrganization}
                   onChange={(e) => setSettings({ ...settings, sonarOrganization: e.target.value })}
-                  className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2"
+                  className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 outline-none focus:border-sky-400"
                 />
               </label>
             </div>
             <label className="block">
-              <span className="text-[var(--muted)]">SonarCloud Project Key</span>
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--muted)]">Project Key</span>
               <input
                 value={settings.sonarProjectKey}
                 onChange={(e) => setSettings({ ...settings, sonarProjectKey: e.target.value })}
-                className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2"
+                className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 outline-none focus:border-sky-400"
               />
             </label>
           </CardBody>
         </Card>
 
-        <Card>
-          <CardHeader title="Model Providers & Cost Optimization" subtitle="Route routine vs. deep reasoning tiers" />
+        <Card delayMs={80}>
+          <CardHeader title="Model Routing & Budgets" subtitle="Omega cost tiers" />
           <CardBody className="space-y-3 text-xs">
             <label className="block">
-              <span className="text-[var(--muted)]">Default Routine Model</span>
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--muted)]">Routine Model</span>
               <input
                 value={settings.defaultRoutineModel}
                 onChange={(e) => setSettings({ ...settings, defaultRoutineModel: e.target.value })}
-                className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 font-mono"
+                className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 font-mono outline-none focus:border-sky-400"
               />
             </label>
             <label className="block">
-              <span className="text-[var(--muted)]">Default Reasoning Model</span>
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--muted)]">Reasoning Model</span>
               <input
                 value={settings.defaultReasoningModel}
                 onChange={(e) => setSettings({ ...settings, defaultReasoningModel: e.target.value })}
-                className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 font-mono"
+                className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 font-mono outline-none focus:border-sky-400"
               />
             </label>
             <label className="block">
-              <span className="text-[var(--muted)]">Local Ollama Endpoint</span>
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--muted)]">Ollama URL</span>
               <input
                 value={settings.ollamaBaseUrl}
                 onChange={(e) => setSettings({ ...settings, ollamaBaseUrl: e.target.value })}
-                className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 font-mono"
+                className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 font-mono outline-none focus:border-sky-400"
               />
             </label>
             <div className="grid grid-cols-2 gap-3">
               <label className="block">
-                <span className="text-[var(--muted)]">Max Daily Cost (USD)</span>
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--muted)]">Daily Cap (USD)</span>
                 <input
                   type="number"
                   step="0.5"
                   value={settings.maxDailyCostUsd}
                   onChange={(e) => setSettings({ ...settings, maxDailyCostUsd: Number(e.target.value) })}
-                  className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2"
+                  className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 tabular-nums outline-none focus:border-sky-400"
                 />
               </label>
               <label className="block">
-                <span className="text-[var(--muted)]">Max Task Cost (USD)</span>
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--muted)]">Task Cap (USD)</span>
                 <input
                   type="number"
                   step="0.1"
                   value={settings.maxTaskCostUsd}
                   onChange={(e) => setSettings({ ...settings, maxTaskCostUsd: Number(e.target.value) })}
-                  className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2"
+                  className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 tabular-nums outline-none focus:border-sky-400"
                 />
               </label>
             </div>
           </CardBody>
         </Card>
 
-        <Card>
-          <CardHeader title="Night Shift & Approval Guardrails" subtitle="Scheduling, retries, and PR gates" />
+        <Card delayMs={120}>
+          <CardHeader title="Shift & PR Policies" />
           <CardBody className="space-y-3 text-xs">
             <div className="grid grid-cols-2 gap-3">
               <label className="block">
-                <span className="text-[var(--muted)]">Shift Duration (sec)</span>
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--muted)]">Duration (sec)</span>
                 <input
                   type="number"
                   value={settings.nightShiftDurationSeconds}
                   onChange={(e) => setSettings({ ...settings, nightShiftDurationSeconds: Number(e.target.value) })}
-                  className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2"
+                  className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 tabular-nums outline-none focus:border-sky-400"
                 />
               </label>
               <label className="block">
-                <span className="text-[var(--muted)]">Poll Interval (sec)</span>
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--muted)]">Poll (sec)</span>
                 <input
                   type="number"
                   value={settings.nightShiftPollIntervalSeconds}
                   onChange={(e) => setSettings({ ...settings, nightShiftPollIntervalSeconds: Number(e.target.value) })}
-                  className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2"
+                  className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 tabular-nums outline-none focus:border-sky-400"
                 />
               </label>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <label className="block">
-                <span className="text-[var(--muted)]">Max Retries</span>
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--muted)]">Max Retries</span>
                 <input
                   type="number"
                   value={settings.maxTaskRetries}
                   onChange={(e) => setSettings({ ...settings, maxTaskRetries: Number(e.target.value) })}
-                  className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2"
+                  className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 tabular-nums outline-none focus:border-sky-400"
                 />
               </label>
               <label className="block">
-                <span className="text-[var(--muted)]">Approval Risk Threshold</span>
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--muted)]">Risk Gate (0-100)</span>
                 <input
                   type="number"
                   min={0}
@@ -264,7 +266,7 @@ export default function SettingsPage() {
                   onChange={(e) =>
                     setSettings({ ...settings, requireApprovalRiskThreshold: Number(e.target.value) })
                   }
-                  className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2"
+                  className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 tabular-nums outline-none focus:border-sky-400"
                 />
               </label>
             </div>
@@ -274,29 +276,31 @@ export default function SettingsPage() {
                 checked={settings.autoCreatePr}
                 onChange={(e) => setSettings({ ...settings, autoCreatePr: e.target.checked })}
               />
-              <span>Automatically create draft GitHub PRs for low-risk verified fixes</span>
+              <span>Auto draft PRs below risk threshold</span>
             </label>
           </CardBody>
         </Card>
 
-        <Card>
-          <CardHeader title="Notification Channels" subtitle="Slack, Discord, and SMTP Morning Report delivery" />
+        <Card delayMs={160}>
+          <CardHeader title="Webhooks & Email" />
           <CardBody className="space-y-3 text-xs">
-            <div className="flex items-center justify-between">
-              <span>Slack Webhook</span>
-              <StatusPill status={settings.slackWebhookConfigured ? "OK" : "UNCONFIGURED"} />
-            </div>
-            <div className="flex items-center justify-between">
-              <span>Discord Webhook</span>
-              <StatusPill status={settings.discordWebhookConfigured ? "OK" : "UNCONFIGURED"} />
+            <div className="grid grid-cols-2 gap-2">
+              <div className="flex items-center justify-between rounded-xl bg-[var(--surface-2)] px-3 py-2">
+                <span>Slack</span>
+                <StatusPill status={settings.slackWebhookConfigured ? "OK" : "UNCONFIGURED"} />
+              </div>
+              <div className="flex items-center justify-between rounded-xl bg-[var(--surface-2)] px-3 py-2">
+                <span>Discord</span>
+                <StatusPill status={settings.discordWebhookConfigured ? "OK" : "UNCONFIGURED"} />
+              </div>
             </div>
             <label className="block">
-              <span className="text-[var(--muted)]">Morning Report Email Recipient</span>
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--muted)]">Report Email</span>
               <input
                 value={settings.reportEmailTo}
                 onChange={(e) => setSettings({ ...settings, reportEmailTo: e.target.value })}
-                placeholder="eng-oncall@company.com"
-                className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2"
+                placeholder="oncall@company.com"
+                className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 outline-none focus:border-sky-400"
               />
             </label>
           </CardBody>
