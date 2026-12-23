@@ -1,0 +1,87 @@
+2026-12-23T17:09:07.575Z [wf_1798045747572] [supervisor] workflow.started: Started single-pass workflow on demo-org/demo-service (duration limit=300s)
+2026-12-23T17:09:07.587Z [wf_1798045747572] [supervisor] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] task.transition: Task 'Demo target: Fix failing applyDiscount test in src/pricing.js' -> QUEUED (QUEUED)
+2026-12-23T17:09:07.592Z [wf_1798045747572] [supervisor] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] task.transition: Task 'Demo target: Fix failing applyDiscount test in src/pricing.js' -> RUNNING (QUEUED)
+2026-12-23T17:09:08.225Z [wf_1798045747572] [supervisor] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] task.checkpoint: Checkpoint #1 saved at step PREPARE_WORKTREE
+2026-12-23T17:09:08.349Z [wf_1798045747572] [test-runner] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] agent.started: test-runner started: Running baseline tests in C:\Users\amanp\.gemini\antigravity\scratch\nightguard-ai\worktrees\sandboxes\nightguard-tsk-05c13f98-1ab2-41f5-84f
+2026-12-23T17:09:09.296Z [wf_1798045747572] [test-runner] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] agent.completed: test-runner completed in 924ms
+2026-12-23T17:09:09.299Z [wf_1798045747572] [supervisor] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] task.checkpoint: Checkpoint #2 saved at step BASELINE_TESTS
+2026-12-23T17:09:09.310Z [wf_1798045747572] [root-cause-analyst] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] agent.started: root-cause-analyst started: RCA for task Demo target: Fix failing applyDiscount test in src/pricing.js
+2026-12-23T17:09:13.554Z [wf_1798045747572] [root-cause-analyst] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] agent.completed: root-cause-analyst completed in 4232ms
+2026-12-23T17:09:13.558Z [wf_1798045747572] [supervisor] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] task.checkpoint: Checkpoint #3 saved at step ROOT_CAUSE_ANALYSIS
+2026-12-23T17:09:13.565Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] task.transition: Task 'Demo target: Fix failing applyDiscount test in src/pricing.js' -> RUNNING (TIRION_CODING)
+2026-12-23T17:09:13.569Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] agent.started: tirion-coder started: Tirion coding in C:\Users\amanp\.gemini\antigravity\scratch\nightguard-ai\worktrees\sandboxes\nightguard-tsk-05c13f98-1ab2-41f5-84fb-e10aeed
+2026-12-23T17:09:16.063Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] tirion.stream_event [DEBUG] Tirion event: stream_header
+2026-12-23T17:09:16.065Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] tirion.stream_event [DEBUG] Tirion event: effective_restrictions
+2026-12-23T17:09:16.098Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] tirion.stream_event [DEBUG] Tirion event: accepted
+2026-12-23T17:09:16.636Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] tirion.stream_event [DEBUG] Tirion event: pricing_status
+2026-12-23T17:09:19.858Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] tirion.stream_event [DEBUG] Tirion event: started
+2026-12-23T17:09:19.944Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] tirion.stream_event [DEBUG] Tirion event: warning
+2026-12-23T17:09:19.950Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] tirion.stream_event [DEBUG] Tirion event: pricing_status
+2026-12-23T17:09:20.166Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] tirion.stream_event [DEBUG] Tirion event: tool_call_started
+2026-12-23T17:09:20.232Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] tirion.stream_event [DEBUG] Tirion event: tool_call_completed
+2026-12-23T17:09:20.339Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] tirion.stream_event [DEBUG] Tirion event: pricing_status
+2026-12-23T17:09:22.590Z [wf_1798045747572] [supervisor] night_shift.tick: Night Shift heartbeat: elapsed 15s
+2026-12-23T17:09:24.167Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] tirion.stream_event [DEBUG] Tirion event: started
+2026-12-23T17:09:24.204Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] tirion.stream_event [DEBUG] Tirion event: pricing_status
+2026-12-23T17:09:24.223Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] tirion.stream_event [DEBUG] Tirion event: tool_call_started
+2026-12-23T17:09:24.274Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] tirion.stream_event [DEBUG] Tirion event: tool_call_completed
+2026-12-23T17:09:24.356Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] tirion.stream_event [DEBUG] Tirion event: pricing_status
+2026-12-23T17:09:30.894Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] tirion.stream_event [DEBUG] Tirion event: started
+2026-12-23T17:09:30.911Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] tirion.stream_event [DEBUG] Tirion event: pricing_status
+2026-12-23T17:09:30.926Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] tirion.stream_event [DEBUG] Tirion event: tool_call_started
+2026-12-23T17:09:30.948Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] tirion.stream_event [DEBUG] Tirion event: tool_call_completed
+2026-12-23T17:09:31.013Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] tirion.stream_event [DEBUG] Tirion event: pricing_status
+2026-12-23T17:09:37.211Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] tirion.stream_event [DEBUG] Tirion event: started
+2026-12-23T17:09:37.222Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] tirion.stream_event [DEBUG] Tirion event: pricing_status
+2026-12-23T17:09:37.473Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] tirion.stream_event [DEBUG] Tirion event: tool_call_started
+2026-12-23T17:09:37.599Z [wf_1798045747572] [supervisor] night_shift.tick: Night Shift heartbeat: elapsed 30s
+2026-12-23T17:09:38.256Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] tirion.stream_event [DEBUG] Tirion event: tool_call_started
+2026-12-23T17:09:38.903Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] tirion.stream_event [DEBUG] Tirion event: sandbox_warning
+2026-12-23T17:09:38.913Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] tirion.stream_event [DEBUG] Tirion event: interaction_declined
+2026-12-23T17:09:38.925Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] tirion.stream_event [DEBUG] Tirion event: sandbox_warning
+2026-12-23T17:09:39.518Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] tirion.stream_event [DEBUG] Tirion event: tool_progress
+2026-12-23T17:09:40.154Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] tirion.stream_event [DEBUG] Tirion event: sandbox_warning
+2026-12-23T17:09:40.160Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] tirion.stream_event [DEBUG] Tirion event: tool_call_completed
+2026-12-23T17:09:40.168Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] tirion.stream_event [DEBUG] Tirion event: tool_call_completed
+2026-12-23T17:09:40.280Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] tirion.stream_event [DEBUG] Tirion event: pricing_status
+2026-12-23T17:09:43.207Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] tirion.stream_event [DEBUG] Tirion event: started
+2026-12-23T17:09:43.232Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] tirion.stream_event [DEBUG] Tirion event: pricing_status
+2026-12-23T17:09:43.314Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] tirion.stream_event [DEBUG] Tirion event: tool_call_started
+2026-12-23T17:09:43.775Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] tirion.stream_event [DEBUG] Tirion event: tool_call_started
+2026-12-23T17:09:44.967Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] tirion.stream_event [DEBUG] Tirion event: tool_progress
+2026-12-23T17:09:45.686Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] tirion.stream_event [DEBUG] Tirion event: tool_call_completed
+2026-12-23T17:09:45.843Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] tirion.stream_event [DEBUG] Tirion event: tool_call_completed
+2026-12-23T17:09:45.942Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] tirion.stream_event [DEBUG] Tirion event: pricing_status
+2026-12-23T17:09:48.145Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] tirion.stream_event [DEBUG] Tirion event: started
+2026-12-23T17:09:48.181Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] tirion.stream_event [DEBUG] Tirion event: pricing_status
+2026-12-23T17:09:48.315Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] tirion.stream_event [DEBUG] Tirion event: tool_call_started
+2026-12-23T17:09:48.964Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] tirion.stream_event [DEBUG] Tirion event: tool_call_completed
+2026-12-23T17:09:49.023Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] tirion.stream_event [DEBUG] Tirion event: pricing_status
+2026-12-23T17:09:50.878Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] tirion.stream_event [DEBUG] Tirion event: started
+2026-12-23T17:09:50.929Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] tirion.stream_event [DEBUG] Tirion event: text_delta
+2026-12-23T17:09:50.991Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] tirion.stream_event [DEBUG] Tirion event: text_delta
+2026-12-23T17:09:51.008Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] tirion.stream_event [DEBUG] Tirion event: text_delta
+2026-12-23T17:09:51.032Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] tirion.stream_event [DEBUG] Tirion event: pricing_status
+2026-12-23T17:09:51.456Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] tirion.stream_event [DEBUG] Tirion event: completed
+2026-12-23T17:09:52.613Z [wf_1798045747572] [supervisor] night_shift.tick: Night Shift heartbeat: elapsed 45s
+2026-12-23T17:10:02.761Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] tirion.stream_event [DEBUG] Tirion event: session_usage
+2026-12-23T17:10:02.772Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] tirion.stream_event [DEBUG] Tirion event: run_outcome
+2026-12-23T17:10:03.954Z [wf_1798045747572] [tirion-coder] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] agent.completed: tirion-coder completed in 50374ms
+2026-12-23T17:10:03.965Z [wf_1798045747572] [supervisor] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] task.checkpoint: Checkpoint #4 saved at step TIRION_CODING
+2026-12-23T17:10:03.977Z [wf_1798045747572] [test-runner] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] task.transition: Task 'Demo target: Fix failing applyDiscount test in src/pricing.js' -> VALIDATING (VALIDATION_GATE)
+2026-12-23T17:10:03.985Z [wf_1798045747572] [sonarqube-quality] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] agent.started: sonarqube-quality started: SonarQube post-fix check for demo-org/demo-service
+2026-12-23T17:10:03.985Z [wf_1798045747572] [test-runner] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] agent.started: test-runner started: Running post-fix tests in C:\Users\amanp\.gemini\antigravity\scratch\nightguard-ai\worktrees\sandboxes\nightguard-tsk-05c13f98-1ab2-41f5-84f
+2026-12-23T17:10:03.985Z [wf_1798045747572] [security-analyst] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] agent.started: security-analyst started: Security audit for 2 changed file(s)
+2026-12-23T17:10:04.009Z [wf_1798045747572] [sonarqube-quality] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] agent.completed: sonarqube-quality completed in 17ms
+2026-12-23T17:10:03.993Z [wf_1798045747572] [security-analyst] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] agent.completed: security-analyst completed in 12ms
+2026-12-23T17:10:05.513Z [wf_1798045747572] [test-runner] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] agent.completed: test-runner completed in 1521ms
+2026-12-23T17:10:07.621Z [wf_1798045747572] [supervisor] night_shift.tick: Night Shift heartbeat: elapsed 60s
+2026-12-23T17:10:12.754Z [wf_1798045747572] [supervisor] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] task.checkpoint: Checkpoint #5 saved at step VALIDATION_PASSED
+2026-12-23T17:10:12.766Z [wf_1798045747572] [pr-manager] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] agent.started: pr-manager started: Prepare PR & risk score for nightguard/tsk-05c13f98-1ab2-41f5-84fb-e10aeede7604
+2026-12-23T17:10:12.811Z [wf_1798045747572] [pr-manager] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] agent.completed: pr-manager completed in 33ms
+2026-12-23T17:10:12.845Z [wf_1798045747572] [supervisor] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] task.checkpoint: Checkpoint #6 saved at step AWAITING_APPROVAL
+2026-12-23T17:10:12.846Z [wf_1798045747572] [pr-manager] [tsk_05c13f98-1ab2-41f5-84fb-e10aeede7604] task.transition: Task 'Demo target: Fix failing applyDiscount test in src/pricing.js' -> AWAITING_APPROVAL (HUMAN_APPROVAL)
+2026-12-23T17:10:12.869Z [wf_1798045747572] [morning-reporter] agent.started: morning-reporter started: Generate Morning Report for workflow wf_1798045747572
+2026-12-23T17:10:12.888Z [wf_1798045747572] [morning-reporter] report.generated: Morning report rep_cc1726bb-1eef-4d8d-bd37-082d9f199a2c generated and delivered via dashboard, filesystem
+2026-12-23T17:10:12.903Z [wf_1798045747572] [morning-reporter] agent.completed: morning-reporter completed in 32ms
+2026-12-23T17:10:12.904Z [wf_1798045747572] [supervisor] workflow.completed: Workflow wf_1798045747572 finished with status COMPLETED
