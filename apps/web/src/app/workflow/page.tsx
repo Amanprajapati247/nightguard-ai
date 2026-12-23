@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { RefreshCw, RotateCcw } from "lucide-react";
 import type { AgentMetadata } from "@nightguard/shared";
 import { apiFetch } from "../../lib/api";
-import { Button, Card, CardBody, CardHeader, RadialRing, StatusPill } from "../../components/ui";
+import { Button, Card, CardBody, CardHeader, PageTitle, RadialRing, StatusPill } from "../../components/ui";
 
 interface NodePos {
   readonly role: string;
@@ -90,12 +90,7 @@ export default function WorkflowPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <h1 className="text-xl font-bold tracking-tight">Live Workflow</h1>
-          <span className="ng-glass rounded-full px-2.5 py-0.5 font-mono text-[10px] font-semibold text-sky-400">
-            OMEGA DURABLE DAG
-          </span>
-        </div>
+        <PageTitle code="MOD // 06" title="Live Workflow" badge="OMEGA DURABLE DAG" />
         <div className="flex gap-2">
           <Button variant="secondary" size="sm" onClick={() => void triggerRecovery()}>
             <RotateCcw className="h-3.5 w-3.5" />

@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Check, GitPullRequest, RefreshCw, RotateCcw, X } from "lucide-react";
 import { apiFetch } from "../../lib/api";
-import { Button, Card, CardBody, CardHeader, EmptyState, RadialRing, StatusPill } from "../../components/ui";
+import { Button, Card, CardBody, CardHeader, EmptyState, PageTitle, RadialRing, StatusPill } from "../../components/ui";
 
 interface CodeChange {
   id: string;
@@ -93,12 +93,7 @@ export default function FixesPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <h1 className="text-xl font-bold tracking-tight">Code Fix Explorer</h1>
-          <span className="ng-glass rounded-full px-2.5 py-0.5 font-mono text-[10px] font-semibold text-sky-400">
-            {changes.length} PATCHES
-          </span>
-        </div>
+        <PageTitle code="MOD // 05" title="Code Fix Explorer" badge={`${changes.length} PATCHES`} />
         <Button variant="ghost" size="sm" onClick={() => void load()} aria-label="Refresh code fixes">
           <RefreshCw className="h-4 w-4" />
         </Button>

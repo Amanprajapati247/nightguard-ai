@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Download, FileText, RefreshCw } from "lucide-react";
 import { apiFetch, getReportDownloadUrl } from "../../lib/api";
 import { useAuth } from "../../components/AuthProvider";
-import { Button, Card, CardBody, CardHeader, EmptyState, MetricTile } from "../../components/ui";
+import { Button, Card, CardBody, CardHeader, EmptyState, MetricTile, PageTitle } from "../../components/ui";
 
 interface MorningReport {
   id: string;
@@ -71,12 +71,7 @@ export default function ReportsPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <h1 className="text-xl font-bold tracking-tight">Morning Report</h1>
-          <span className="ng-glass rounded-full px-2.5 py-0.5 font-mono text-[10px] font-semibold text-sky-400">
-            {reports.length} SAVED
-          </span>
-        </div>
+        <PageTitle code="MOD // 08" title="Morning Report" badge={`${reports.length} SAVED`} />
         <div className="flex gap-2">
           <Button size="sm" disabled={generating} onClick={() => void generateNow()}>
             <FileText className="h-3.5 w-3.5" />

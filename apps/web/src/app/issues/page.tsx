@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { RefreshCw, SearchCheck } from "lucide-react";
 import { apiFetch } from "../../lib/api";
-import { Button, Card, CardBody, CardHeader, EmptyState, StatusPill } from "../../components/ui";
+import { Button, Card, CardBody, CardHeader, EmptyState, PageTitle, StatusPill } from "../../components/ui";
 
 interface Issue {
   id: string;
@@ -62,12 +62,7 @@ export default function IssuesPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <h1 className="text-xl font-bold tracking-tight">Issue Intelligence</h1>
-          <span className="ng-glass rounded-full px-2.5 py-0.5 font-mono text-[10px] font-semibold text-sky-400">
-            {issues.length} TRIAGED
-          </span>
-        </div>
+        <PageTitle code="MOD // 04" title="Issue Intelligence" badge={`${issues.length} TRIAGED`} />
         <div className="flex items-center gap-2">
           <select
             aria-label="Filter issues"

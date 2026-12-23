@@ -5,7 +5,7 @@ import { Play, RefreshCw, Square } from "lucide-react";
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { apiFetch } from "../../lib/api";
 import { useAuth } from "../../components/AuthProvider";
-import { Button, Card, CardBody, CardHeader, MetricTile, StatusPill } from "../../components/ui";
+import { Button, Card, CardBody, CardHeader, MetricTile, PageTitle, StatusPill } from "../../components/ui";
 
 export default function NightShiftPage() {
   const { liveEvents } = useAuth();
@@ -91,7 +91,7 @@ export default function NightShiftPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <h1 className="text-xl font-bold tracking-tight">Night Shift Monitor</h1>
+          <PageTitle code="MOD // 07" title="Night Shift Monitor" />
           <StatusPill status={shift?.active ? "ACTIVE" : "IDLE"} />
         </div>
 

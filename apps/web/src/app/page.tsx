@@ -17,7 +17,7 @@ import {
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { apiFetch } from "../lib/api";
 import { useAuth } from "../components/AuthProvider";
-import { Button, Card, CardBody, CardHeader, EmptyState, MetricTile, StatusPill } from "../components/ui";
+import { Button, Card, CardBody, CardHeader, EmptyState, MetricTile, PageTitle, StatusPill } from "../components/ui";
 
 interface AnalyticsData {
   repositoriesCount: number;
@@ -129,12 +129,7 @@ export default function CommandCentrePage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <h1 className="text-xl font-bold tracking-tight">Command Centre</h1>
-          <span className="ng-glass rounded-full px-2.5 py-0.5 font-mono text-[10px] font-semibold text-sky-400">
-            {analytics?.repositoriesCount ?? 0} REPO
-          </span>
-        </div>
+        <PageTitle code="MOD // 01" title="Command Centre" badge={`${analytics?.repositoriesCount ?? 0} REPO`} />
 
         <div className="flex flex-wrap items-center gap-2">
           {repos.length > 0 ? (

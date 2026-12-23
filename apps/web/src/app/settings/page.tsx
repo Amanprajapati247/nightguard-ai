@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Save } from "lucide-react";
 import { apiFetch } from "../../lib/api";
-import { Button, Card, CardBody, CardHeader, StatusPill } from "../../components/ui";
+import { Button, Card, CardBody, CardHeader, PageTitle, StatusPill } from "../../components/ui";
 
 interface SettingsState {
   storageDriver: string;
@@ -86,12 +86,7 @@ export default function SettingsPage() {
   return (
     <form onSubmit={save} className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <h1 className="text-xl font-bold tracking-tight">Settings</h1>
-          <span className="ng-glass rounded-full px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-sky-400">
-            {settings.storageDriver}
-          </span>
-        </div>
+        <PageTitle code="MOD // 09" title="Settings" badge={settings.storageDriver.toUpperCase()} />
         <Button type="submit" size="sm" disabled={saving}>
           <Save className="h-3.5 w-3.5" />
           {saving ? "Saving..." : "Save Configuration"}
