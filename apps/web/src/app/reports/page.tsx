@@ -102,10 +102,11 @@ export default function ReportsPage() {
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-4">
           <div className="space-y-2.5">
             {reports.map((r) => (
-              <div
+              <button
+                type="button"
                 key={r.id}
                 onClick={() => setSelected(r)}
-                className={`ng-glass cursor-pointer rounded-2xl p-3.5 text-xs transition-all duration-200 hover:-translate-y-0.5 ${
+                className={`ng-glass w-full cursor-pointer rounded-2xl p-3.5 text-left text-xs transition-all duration-200 hover:-translate-y-0.5 ${
                   selected?.id === r.id ? "border-sky-400/60 bg-sky-500/12" : ""
                 }`}
               >
@@ -113,7 +114,7 @@ export default function ReportsPage() {
                 <div className="mt-1 font-mono text-[10px] text-[var(--muted)]">
                   {r.created_at.replace("T", " ").slice(0, 19)}
                 </div>
-              </div>
+              </button>
             ))}
           </div>
 

@@ -266,6 +266,10 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
     tirion: await deps.tirion.checkDoctor()
   }));
 
+  app.get("/api/v1/agents/tirion-sessions", { preHandler: authAny }, async () => ({
+    sessions: await deps.tirion.listSupervisedSessions(25)
+  }));
+
   // Workflows & Night Shift
   app.get("/api/v1/workflows", { preHandler: authAny }, async () => ({
     workflows: await deps.repo.listWorkflows(50)

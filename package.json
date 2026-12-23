@@ -23,7 +23,8 @@
     "test:recovery": "tsx apps/api/src/scripts/crash-recovery-test.ts",
     "night-shift": "tsx apps/api/src/scripts/run-night-shift.ts",
     "db:migrate": "tsx apps/api/src/scripts/migrate.ts",
-    "report:generate": "tsx apps/api/src/scripts/generate-report.ts"
+    "report:generate": "tsx apps/api/src/scripts/generate-report.ts",
+    "demo:init": "tsx apps/api/src/scripts/init-demo-repo.ts"
   },
   "devDependencies": {
     "@eslint/js": "^9.18.0",

@@ -337,7 +337,7 @@ export class NightGuardAgentSuite {
    * Agent 3: Intelligent Issue Triage Agent
    */
   async runIssueTriage(
-    workflowId: string,
+    workflowId: string | undefined,
     repository: RepositoryRecord,
     raw: {
       externalId: string;
@@ -397,16 +397,22 @@ export class NightGuardAgentSuite {
           const isSec = /cve|xss|sqli|injection|secret|token|auth|vulnerab|prototype pollution/.test(combined);
           const isCi = raw.source === "github-actions" || /ci|workflow|pipeline|build failed|test fail/.test(combined);
           const isDep = /dependenc|npm audit|outdated|package\.json|upgrade/.test(combined);
-          const severity: SeverityLevel = /critical|rce|secret|auth bypass/.test(combined)
-            ? "CRITICAL"
-            : isSec || /crash|exception|security|error|fail/.test(combined)
-              ? "HIGH"
-              : raw.source === "sonarqube"
-                ? "MEDIUM"
-                : "MEDIUM";
+
+          let severity: SeverityLevel = "MEDIUM";
+          if (/critical|rce|secret|auth bypass/.test(combined)) {
+            severity = "CRITICAL";
+          } else if (isSec || /crash|exception|security|error|fail/.test(combined)) {
+            severity = "HIGH";
+          }
+
+          let classification: TriageOutput["classification"] = "BUG";
+          if (isSec) classification = "SECURITY";
+          else if (isCi) classification = "CI_FAILURE";
+          else if (isDep) classification = "DEPENDENCY";
+          else if (raw.source === "sonarqube") classification = "TECH_DEBT";
 
           triage = {
-            classification: isSec ? "SECURITY" : isCi ? "CI_FAILURE" : isDep ? "DEPENDENCY" : raw.source === "sonarqube" ? "TECH_DEBT" : "BUG",
+            classification,
             severity,
             complexity: combined.length > 600 ? "HIGH" : "MEDIUM",
             affectedComponents: [],
@@ -418,10 +424,11 @@ export class NightGuardAgentSuite {
           };
         }
 
+        const complexityPoints = triage.complexity === "HIGH" ? 7 : 4;
         const debt = prioritizeTechnicalDebt({
           severity: triage.severity,
           businessCriticality: triage.classification === "SECURITY" ? 9 : 6,
-          complexity: triage.complexity === "HIGH" ? 7 : triage.complexity === "MEDIUM" ? 4 : 2,
+          complexity: triage.complexity === "LOW" ? 2 : complexityPoints,
           testCoverageRatio: 0.65,
           estimatedEffortMinutes: triage.complexity === "LOW" ? 20 : 45,
           blocksCiOrMain: triage.classification === "CI_FAILURE"
@@ -599,6 +606,8 @@ export class NightGuardAgentSuite {
           prompt: promptLines.join("\n\n"),
           mode: "build",
           resumeSessionId,
+          workflowRunId: workflowId,
+          taskId: task.id,
           onEvent: (evt) => {
             void this.logger.log("DEBUG", "tirion.stream_event", `Tirion event: ${String(evt.type ?? evt.kind ?? "event")}`, {
               workflowId,
@@ -852,8 +861,10 @@ export class NightGuardAgentSuite {
         const passed = first.exitCode === 0 && !flakyDetected;
         const passMatch = /(\d+)\s+passed/i.exec(combinedLog);
         const failMatch = /(\d+)\s+failed/i.exec(combinedLog);
-        const passedTests = passMatch ? Number.parseInt(passMatch[1]!, 10) : passed ? 1 : 0;
-        const failedTests = failMatch ? Number.parseInt(failMatch[1]!, 10) : passed ? 0 : 1;
+        const fallbackPass = passed ? 1 : 0;
+        const fallbackFail = passed ? 0 : 1;
+        const passedTests = passMatch ? Number.parseInt(passMatch[1]!, 10) : fallbackPass;
+        const failedTests = failMatch ? Number.parseInt(failMatch[1]!, 10) : fallbackFail;
         const totalTests = Math.max(1, passedTests + failedTests);
 
         await this.repo.recordTestResult({

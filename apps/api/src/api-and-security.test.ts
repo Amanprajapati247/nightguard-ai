@@ -57,6 +57,7 @@ describe("NightGuard AI API, Auth, RBAC, Isolation & Deduplication", () => {
 
   afterAll(async () => {
     await app?.close();
+    runtime?.tirion.dispose();
     await runtime?.omegaInfra.close();
     await runtime?.db.close();
     if (tmpDir) rmSync(tmpDir, { recursive: true, force: true });
@@ -185,5 +186,139 @@ describe("NightGuard AI API, Auth, RBAC, Isolation & Deduplication", () => {
     });
     expect(dlRes.statusCode).toBe(200);
     expect(dlRes.body).toContain("NightGuard AI Morning Report");
+
+    const dlJsonRes = await app.inject({
+      method: "GET",
+      url: `/api/v1/reports/${reportId}/download?format=json`,
+      headers: { authorization: `Bearer ${viewerToken}` }
+    });
+    expect(dlJsonRes.statusCode).toBe(200);
+    expect(JSON.parse(dlJsonRes.body).id).toBe(reportId);
+
+    const missingDl = await app.inject({
+      method: "GET",
+      url: "/api/v1/reports/missing-rep/download",
+      headers: { authorization: `Bearer ${viewerToken}` }
+    });
+    expect(missingDl.statusCode).toBe(404);
+  });
+
+  it("exercises full REST control-plane endpoints, error codes, notifications, and DB transaction rollback", async () => {
+    const me = await app.inject({ method: "GET", url: "/api/v1/auth/me", headers: { authorization: `Bearer ${viewerToken}` } });
+    expect(me.statusCode).toBe(200);
+    expect(me.json().user.role).toBe("viewer");
+
+    const badLogin = await app.inject({
+      method: "POST",
+      url: "/api/v1/auth/login",
+      payload: { email: "admin@test.local", password: "WrongPassword" }
+    });
+    expect(badLogin.statusCode).toBe(401);
+
+    const createRepo = await app.inject({
+      method: "POST",
+      url: "/api/v1/repositories",
+      headers: { authorization: `Bearer ${adminToken}` },
+      payload: { owner: "allowed-org", name: "allowed-repo", defaultBranch: "main" }
+    });
+    expect(createRepo.statusCode).toBe(201);
+    const repoId = createRepo.json().repository.id as string;
+
+    const patchRepo = await app.inject({
+      method: "PATCH",
+      url: `/api/v1/repositories/${repoId}`,
+      headers: { authorization: `Bearer ${adminToken}` },
+      payload: { monitoringEnabled: false, pollIntervalSeconds: 120 }
+    });
+    expect(patchRepo.statusCode).toBe(200);
+    expect(patchRepo.json().repository.monitoringEnabled).toBe(false);
+
+    const patchMissing = await app.inject({
+      method: "PATCH",
+      url: "/api/v1/repositories/does-not-exist",
+      headers: { authorization: `Bearer ${adminToken}` },
+      payload: { monitoringEnabled: true }
+    });
+    expect(patchMissing.statusCode).toBe(404);
+
+    const wfRes = await app.inject({ method: "GET", url: "/api/v1/workflows", headers: { authorization: `Bearer ${viewerToken}` } });
+    expect(wfRes.statusCode).toBe(200);
+
+    const workflows = wfRes.json().workflows as Array<{ id: string }>;
+    if (workflows[0]) {
+      const wfDetail = await app.inject({
+        method: "GET",
+        url: `/api/v1/workflows/${workflows[0].id}`,
+        headers: { authorization: `Bearer ${viewerToken}` }
+      });
+      expect(wfDetail.statusCode).toBe(200);
+    }
+
+    await runtime.repo.createNotification({ severity: "INFO", title: "Shift Alert", message: "Test msg" });
+    const notificationsRes = await app.inject({
+      method: "GET",
+      url: "/api/v1/notifications",
+      headers: { authorization: `Bearer ${viewerToken}` }
+    });
+    expect(notificationsRes.statusCode).toBe(200);
+    const ntfId = notificationsRes.json().notifications[0].id as string;
+    const markRead = await app.inject({
+      method: "POST",
+      url: `/api/v1/notifications/${ntfId}/read`,
+      headers: { authorization: `Bearer ${viewerToken}` }
+    });
+    expect(markRead.statusCode).toBe(200);
+
+    for (const ep of [
+      "/api/v1/repositories",
+      "/api/v1/agents/executions",
+      "/api/v1/agents/tirion-doctor",
+      "/api/v1/agents/tirion-sessions",
+      "/api/v1/night-shift/status",
+      "/api/v1/tasks",
+      "/api/v1/tasks/dlq",
+      "/api/v1/issues",
+      "/api/v1/code-changes",
+      "/api/v1/pull-requests",
+      "/api/v1/tests",
+      "/api/v1/quality-gates",
+      "/api/v1/security-findings",
+      "/api/v1/logs",
+      "/api/v1/audit-events",
+      "/api/v1/analytics"
+    ]) {
+      const res = await app.inject({ method: "GET", url: ep, headers: { authorization: `Bearer ${viewerToken}` } });
+      expect(res.statusCode).toBe(200);
+    }
+
+    const recoverRes = await app.inject({
+      method: "POST",
+      url: "/api/v1/workflows/recover",
+      headers: { authorization: `Bearer ${adminToken}` }
+    });
+    expect(recoverRes.statusCode).toBe(200);
+
+    const stopRes = await app.inject({
+      method: "POST",
+      url: "/api/v1/night-shift/stop",
+      headers: { authorization: `Bearer ${adminToken}` }
+    });
+    expect(stopRes.statusCode).toBe(200);
+
+    await expect(
+      runtime.db.transaction(async (tx) => {
+        await tx.query("INSERT INTO notifications (id, severity, title, message, is_read, created_at) VALUES ($1, $2, $3, $4, $5, $6)", [
+          "ntf_rollback_probe",
+          "INFO",
+          "Rollback",
+          "Should roll back",
+          false,
+          new Date().toISOString()
+        ]);
+        throw new Error("force rollback");
+      })
+    ).rejects.toThrow("force rollback");
+    const rolledBack = await runtime.db.query("SELECT id FROM notifications WHERE id = $1", ["ntf_rollback_probe"]);
+    expect(rolledBack.rows).toHaveLength(0);
   });
 });

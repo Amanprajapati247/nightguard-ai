@@ -246,6 +246,7 @@ async function runPhase2Recovery(baseDir: string): Promise<void> {
       )
     );
   } finally {
+    runtime.tirion.dispose();
     await runtime.omegaInfra.close();
     await runtime.db.close();
   }

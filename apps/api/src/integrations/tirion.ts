@@ -1,7 +1,18 @@
 import { spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { mkdirSync } from "node:fs";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import {
+  FileSubagentSessionStore,
+  LocalSandbox,
+  SubagentSupervisor,
+  compareSubagentSessionReplays,
+  createShellSubagentProfile,
+  createSubagentSessionReplay,
+  type SubagentSessionRecord
+} from "@future-agi/omega-core";
 import { redactSecrets } from "@nightguard/shared";
 import type { AppConfig } from "../config/env.js";
 
@@ -18,6 +29,8 @@ export interface TirionRunInput {
   readonly prompt: string;
   readonly mode?: "ask" | "plan" | "build" | "orchestrate";
   readonly resumeSessionId?: string;
+  readonly workflowRunId?: string;
+  readonly taskId?: string;
   readonly timeoutSeconds?: number;
   readonly allowNetwork?: boolean;
   readonly onEvent?: (event: Record<string, unknown>) => void;
@@ -27,6 +40,7 @@ export interface TirionRunResult {
   readonly success: boolean;
   readonly exitCode: number;
   readonly sessionId: string | null;
+  readonly omegaSubagentSessionId: string;
   readonly outcome: string;
   readonly finalText: string;
   readonly usage: {
@@ -38,28 +52,56 @@ export interface TirionRunResult {
   readonly stderr: string;
 }
 
+export interface TirionSessionOverview {
+  readonly id: string;
+  readonly status: string;
+  readonly runtime: string;
+  readonly taskPreview: string;
+  readonly durationMs: number | null;
+  readonly createdAt: string;
+  readonly replayId: string | null;
+  readonly criticalFindings: number;
+}
+
 export class TirionRunner {
-  constructor(private readonly config: AppConfig) {}
+  private readonly sessionStore: FileSubagentSessionStore;
+  private readonly supervisor: SubagentSupervisor;
+
+  constructor(private readonly config: AppConfig) {
+    mkdirSync(this.config.omegaStateDir, { recursive: true });
+    this.sessionStore = new FileSubagentSessionStore(
+      path.join(this.config.omegaStateDir, "subagent-sessions.json")
+    );
+    this.supervisor = new SubagentSupervisor({
+      store: this.sessionStore,
+      supervisorId: `nightguard-tirion-${randomUUID().slice(0, 8)}`,
+      maxConcurrent: 4
+    });
+  }
+
+  dispose(): void {
+    this.supervisor.dispose();
+  }
 
   /**
    * Builds a strictly minimal environment for Tirion CLI so NightGuard secrets
    * (JWT_SECRET, DATABASE_URL, GITHUB_TOKEN, SMTP_PASS, etc.) are never exposed to the coding subprocess.
    */
-  private buildSandboxedEnv(): NodeJS.ProcessEnv {
-    const allowed: NodeJS.ProcessEnv = {
-      PATH: process.env.PATH,
-      HOME: process.env.HOME,
-      USERPROFILE: process.env.USERPROFILE,
-      LOCALAPPDATA: process.env.LOCALAPPDATA,
-      APPDATA: process.env.APPDATA,
-      TEMP: process.env.TEMP,
-      TMP: process.env.TMP,
-      SystemRoot: process.env.SystemRoot,
-      ComSpec: process.env.ComSpec,
+  private buildSandboxedEnv(): Record<string, string> {
+    const allowed: Record<string, string> = {
       TIRION_NO_UPDATE_CHECK: "1"
     };
 
-    const passthroughKeys = [
+    const hostEnvKeys = [
+      "PATH",
+      "HOME",
+      "USERPROFILE",
+      "LOCALAPPDATA",
+      "APPDATA",
+      "TEMP",
+      "TMP",
+      "SystemRoot",
+      "ComSpec",
       "TIRION_HOME",
       "TIRION_SETTINGS_PATH",
       "TIRION_BUILD_PROVIDER_PROFILE",
@@ -74,9 +116,10 @@ export class TirionRunner {
       "OLLAMA_HOST"
     ];
 
-    for (const key of passthroughKeys) {
-      if (process.env[key]) {
-        allowed[key] = process.env[key];
+    for (const key of hostEnvKeys) {
+      const value = process.env[key];
+      if (value) {
+        allowed[key] = value;
       }
     }
 
@@ -118,11 +161,16 @@ export class TirionRunner {
     }
   }
 
+  /**
+   * Executes Sonar Tirion CLI under Future AGI Omega's Recipe-52 SubagentSupervisor + LocalSandbox,
+   * persisting durable session state & replay evidence without inheriting parent host secrets.
+   */
   async runTask(input: TirionRunInput): Promise<TirionRunResult> {
     const tmpDir = await mkdtemp(path.join(os.tmpdir(), "nightguard-tirion-"));
     const promptPath = path.join(tmpDir, "prompt.txt");
     const resultPath = path.join(tmpDir, "result.json");
     const timeoutSeconds = input.timeoutSeconds ?? this.config.tirionTimeoutSeconds;
+    const timeoutMs = (timeoutSeconds + 30) * 1000;
 
     try {
       await writeFile(promptPath, input.prompt, "utf8");
@@ -155,44 +203,106 @@ export class TirionRunner {
       }
 
       const events: Record<string, unknown>[] = [];
-      const { exitCode, stdout, stderr } = await this.execProcess(
+      let lineBuf = "";
+      const processLine = (line: string) => {
+        if (!line.trim()) return;
+        try {
+          const parsed = JSON.parse(line) as Record<string, unknown>;
+          events.push(parsed);
+          input.onEvent?.(parsed);
+        } catch {
+          // ignore non-json informational lines
+        }
+      };
+
+      const profile = createShellSubagentProfile({
+        id: "tirion-code-agent",
+        name: "Sonar Tirion CLI",
+        runtime: "code-agent",
+        command: this.config.tirionBin,
         args,
-        input.worktreePath,
-        (timeoutSeconds + 30) * 1000,
-        (line) => {
-          try {
-            const parsed = JSON.parse(line) as Record<string, unknown>;
-            events.push(parsed);
-            input.onEvent?.(parsed);
-          } catch {
-            // ignore non-json informational lines
+        cwd: input.worktreePath,
+        env: this.buildSandboxedEnv(),
+        timeoutMs,
+        description: "Isolated Sonar Tirion code remediation worker supervised by Omega"
+      });
+
+      const sandbox = new LocalSandbox({
+        mode: "local",
+        root: input.worktreePath,
+        inheritEnv: false,
+        tempDirectory: "shared",
+        extraWritablePaths: [tmpDir]
+      });
+
+      const session = await this.supervisor.start({
+        task: redactSecrets(input.prompt).slice(0, 500),
+        profile,
+        sandbox,
+        timeoutMs,
+        parent: {
+          agentId: "tirion-coder",
+          workflowRunId: input.workflowRunId,
+          runId: input.taskId
+        },
+        metadata: {
+          worktreePath: input.worktreePath,
+          mode: input.mode ?? "build"
+        },
+        onStdoutChunk: (chunk) => {
+          lineBuf += chunk;
+          const lines = lineBuf.split(/\r?\n/);
+          lineBuf = lines.pop() ?? "";
+          for (const line of lines) {
+            processLine(line);
           }
         }
-      );
+      });
+
+      const completed = await this.supervisor.wait(session.id);
+      if (lineBuf.trim()) {
+        processLine(lineBuf);
+      }
+
+      const runResult = completed.result;
+      const exitCode = runResult?.exitCode ?? (completed.status === "succeeded" ? 0 : 1);
+      const stdout = runResult?.stdout ?? "";
+      let errFallback = "";
+      if (typeof completed.error === "string") {
+        errFallback = completed.error;
+      } else if (completed.error && typeof (completed.error as { message?: unknown }).message === "string") {
+        errFallback = (completed.error as { message: string }).message;
+      }
+      const stderr = runResult?.stderr ?? errFallback;
 
       let resultJson: Record<string, unknown> = {};
       try {
         const raw = await readFile(resultPath, "utf8");
         resultJson = JSON.parse(raw) as Record<string, unknown>;
       } catch {
-        // fallback to last JSONL event if result file was not emitted
         const last = events.at(-1);
         if (last) resultJson = last;
       }
 
       const usageRaw = (resultJson.usage ?? {}) as Record<string, unknown>;
-      const sessionId =
-        typeof resultJson.session_id === "string"
-          ? resultJson.session_id
-          : typeof events[0]?.session_id === "string"
-            ? String(events[0].session_id)
-            : null;
+      let sessionId: string | null = null;
+      if (typeof resultJson.session_id === "string") {
+        sessionId = resultJson.session_id;
+      } else if (typeof events[0]?.session_id === "string") {
+        sessionId = String(events[0].session_id);
+      }
+
+      let outcome = exitCode === 0 ? "completed" : "failed";
+      if (typeof resultJson.outcome === "string") {
+        outcome = resultJson.outcome;
+      }
 
       return {
-        success: exitCode === 0,
+        success: completed.status === "succeeded" && exitCode === 0,
         exitCode,
         sessionId,
-        outcome: typeof resultJson.outcome === "string" ? resultJson.outcome : exitCode === 0 ? "completed" : "failed",
+        omegaSubagentSessionId: completed.id,
+        outcome,
         finalText:
           typeof resultJson.final_text === "string"
             ? redactSecrets(resultJson.final_text)
@@ -210,11 +320,40 @@ export class TirionRunner {
     }
   }
 
+  async listSupervisedSessions(limit = 20): Promise<TirionSessionOverview[]> {
+    const sessions = await this.supervisor.list();
+    return [...sessions]
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .slice(0, limit)
+      .map((rec: SubagentSessionRecord) => {
+        const replay =
+          rec.status === "succeeded" || rec.status === "failed" || rec.status === "timed_out" || rec.status === "cancelled"
+            ? createSubagentSessionReplay(rec)
+            : null;
+        return {
+          id: rec.id,
+          status: rec.status,
+          runtime: rec.runtime,
+          taskPreview: redactSecrets(rec.task).slice(0, 140),
+          durationMs: rec.result?.durationMs ?? null,
+          createdAt: rec.createdAt,
+          replayId: replay?.id ?? null,
+          criticalFindings: replay?.findings.filter((f) => f.severity === "critical").length ?? 0
+        };
+      });
+  }
+
+  compareSessions(baseline: SubagentSessionRecord, candidate: SubagentSessionRecord) {
+    return compareSubagentSessionReplays(
+      createSubagentSessionReplay(baseline),
+      createSubagentSessionReplay(candidate)
+    );
+  }
+
   private execProcess(
     args: readonly string[],
     cwd: string,
-    timeoutMs: number,
-    onStdoutLine?: (line: string) => void
+    timeoutMs: number
   ): Promise<{ exitCode: number; stdout: string; stderr: string }> {
     return new Promise((resolve, reject) => {
       const child = spawn(this.config.tirionBin, [...args], {
@@ -225,7 +364,6 @@ export class TirionRunner {
 
       let stdout = "";
       let stderr = "";
-      let lineBuf = "";
       let settled = false;
 
       const timer = setTimeout(() => {
@@ -235,16 +373,7 @@ export class TirionRunner {
       }, timeoutMs);
 
       child.stdout.on("data", (chunk: Buffer) => {
-        const text = chunk.toString("utf8");
-        stdout += text;
-        if (onStdoutLine) {
-          lineBuf += text;
-          const lines = lineBuf.split(/\r?\n/);
-          lineBuf = lines.pop() ?? "";
-          for (const line of lines) {
-            if (line.trim()) onStdoutLine(line);
-          }
-        }
+        stdout += chunk.toString("utf8");
       });
 
       child.stderr.on("data", (chunk: Buffer) => {
@@ -261,9 +390,6 @@ export class TirionRunner {
 
       child.on("close", (code) => {
         clearTimeout(timer);
-        if (lineBuf.trim() && onStdoutLine) {
-          onStdoutLine(lineBuf);
-        }
         if (!settled) {
           settled = true;
           resolve({ exitCode: code ?? 1, stdout, stderr });

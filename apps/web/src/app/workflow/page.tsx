@@ -193,20 +193,32 @@ export default function WorkflowPage() {
               const status = ag?.status ?? "IDLE";
               const isSelected = selectedNode === node.role;
               const isRunning = status === "RUNNING";
-              const border = isRunning
-                ? "#38bdf8"
-                : status === "DEGRADED"
-                  ? "#fb7185"
-                  : isSelected
-                    ? "#34d399"
-                    : "#23314a";
-              const dotColor = isRunning ? "#38bdf8" : status === "DEGRADED" ? "#fb7185" : "#34d399";
+              let border = "#23314a";
+              let dotColor = "#34d399";
+              if (isRunning) {
+                border = "#38bdf8";
+                dotColor = "#38bdf8";
+              } else if (status === "DEGRADED") {
+                border = "#fb7185";
+                dotColor = "#fb7185";
+              } else if (isSelected) {
+                border = "#34d399";
+              }
               return (
                 <g
                   key={node.role}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Inspect ${node.label}`}
                   transform={`translate(${node.x}, ${node.y})`}
                   onClick={() => setSelectedNode(node.role)}
-                  className="cursor-pointer"
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setSelectedNode(node.role);
+                    }
+                  }}
+                  className="cursor-pointer outline-none"
                 >
                   <rect
                     width="160"

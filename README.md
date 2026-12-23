@@ -5,7 +5,7 @@ NightGuard AI is a production-oriented autonomous multi-agent software engineeri
 ## Core Capabilities
 
 - **10 Specialized Omega Agents**: Supervisor, Repository Monitoring, Intelligent Issue Triage, Root Cause Analysis, Tirion Coding, Security Analysis, Automated Testing, SonarQube Quality, Pull Request, and Morning Report agents.
-- **Sonar Tirion Primary Coding Integration**: Executes `tirion --prompt ... --cd <worktree> --format jsonl --writes-in=<worktree>` inside isolated Git worktrees with Sonar Vortex quality checks and minimal-diff commits. Never mutates `main` directly.
+- **Sonar Tirion Primary Coding Integration**: Executes `tirion --prompt ... --cd <worktree> --format jsonl --writes-in=<worktree>` inside isolated Git worktrees under Future AGI Omega's `SubagentSupervisor` + `LocalSandbox` (`FileSubagentSessionStore` + `createSubagentSessionReplay`, Cookbook Recipe 52) with Sonar Vortex checks. Never mutates `main` directly.
 - **Future AGI Omega Durable Execution**: Uses `@future-agi/omega-core`, `@future-agi/omega-sdk`, and `@future-agi/omega-memory` (`defineWorkflow`, `createWorkflowCheckpointer`, `SqliteWorkflowRunStore` / `PostgresWorkflowRunStore`, `SqliteOmegaDurableTaskJournalStore`, `SqliteMemoryStore`) with step-level idempotency keys and checkpoint recovery.
 - **Pull-the-Plug Crash Recovery**: Terminating the worker mid-task (`SIGKILL`) and restarting loads the last saved checkpoint, replays completed journal steps without repeating side effects or duplicating commits/PRs, and resumes unfinished work.
 - **Six-Hour Night Shift Mode**: Unattended overnight execution loop with worker heartbeats, configurable token/USD budgets, real timestamped execution logs in `runs/night-shift.log` and `runs/<workflow-id>/execution.jsonl`, and automatic Morning Report delivery (Dashboard, Markdown/JSON download, Slack, Discord, Email).
@@ -33,9 +33,13 @@ npm run test:recovery
 npm run dev
 ```
 
-To start a 6-hour unattended Night Shift session directly from the CLI:
+To test against a local sample target repo or run a 6-hour unattended Night Shift session directly from the CLI:
 
 ```bash
+# Optional: initialize an isolated local buggy target repository inside ./worktrees/demo-target
+npm run demo:init
+
+# Start a genuine 6-hour unattended Night Shift against a GitHub repo or local mirror
 npm run night-shift -- --repo owner/repository --duration 21600 --mode night-shift
 ```
 

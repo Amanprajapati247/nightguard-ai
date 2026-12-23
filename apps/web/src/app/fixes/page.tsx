@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Check, GitPullRequest, RefreshCw, RotateCcw, X } from "lucide-react";
 import { apiFetch } from "../../lib/api";
-import { Button, Card, CardBody, CardHeader, EmptyState, PageTitle, RadialRing, StatusPill } from "../../components/ui";
+import { Button, Card, CardBody, CardHeader, EmptyState, PageTitle, RadialRing, StatusPill, toneForScore } from "../../components/ui";
 
 interface CodeChange {
   id: string;
@@ -114,10 +114,11 @@ export default function FixesPage() {
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-4">
           <div className="space-y-2.5">
             {changes.map((c) => (
-              <div
+              <button
+                type="button"
                 key={c.id}
                 onClick={() => setSelected(c)}
-                className={`ng-glass cursor-pointer rounded-2xl p-3.5 text-xs transition-all duration-200 hover:-translate-y-0.5 ${
+                className={`ng-glass w-full cursor-pointer rounded-2xl p-3.5 text-left text-xs transition-all duration-200 hover:-translate-y-0.5 ${
                   selected?.id === c.id ? "border-sky-400/60 bg-sky-500/12" : ""
                 }`}
               >
@@ -133,7 +134,7 @@ export default function FixesPage() {
                   </span>
                   <span>Risk {c.riskScore}</span>
                 </div>
-              </div>
+              </button>
             ))}
           </div>
 
@@ -148,7 +149,7 @@ export default function FixesPage() {
                       <RadialRing
                         percent={selected.riskScore}
                         size={42}
-                        tone={selected.riskScore >= 60 ? "rose" : selected.riskScore >= 30 ? "amber" : "emerald"}
+                        tone={toneForScore(selected.riskScore, true)}
                         label={`${selected.riskScore}`}
                       />
                       <StatusPill status={selected.approvalStatus} />

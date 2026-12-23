@@ -17,7 +17,7 @@ import {
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { apiFetch } from "../lib/api";
 import { useAuth } from "../components/AuthProvider";
-import { Button, Card, CardBody, CardHeader, EmptyState, MetricTile, PageTitle, StatusPill } from "../components/ui";
+import { Button, Card, CardBody, CardHeader, EmptyState, MetricTile, PageTitle, StatusPill, toneForScore } from "../components/ui";
 
 interface AnalyticsData {
   repositoriesCount: number;
@@ -181,7 +181,7 @@ export default function CommandCentrePage() {
           value={`${healthScore}%`}
           hint={`${analytics?.repositoriesCount ?? 0} authorized`}
           percent={healthScore}
-          tone={healthScore >= 80 ? "emerald" : healthScore >= 50 ? "amber" : "rose"}
+          tone={toneForScore(healthScore)}
           icon={<ShieldCheck className="h-3.5 w-3.5" />}
         />
         <MetricTile
@@ -241,6 +241,9 @@ export default function CommandCentrePage() {
               {agents.map((ag) => {
                 const running = ag.status === "RUNNING";
                 const degraded = ag.status === "DEGRADED";
+                let ledClass = "bg-emerald-400";
+                if (running) ledClass = "bg-sky-400";
+                else if (degraded) ledClass = "bg-rose-400";
                 return (
                   <Link
                     key={ag.id}
@@ -251,11 +254,7 @@ export default function CommandCentrePage() {
                       {running ? (
                         <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-sky-400 opacity-80" />
                       ) : null}
-                      <span
-                        className={`relative h-1.5 w-1.5 rounded-full ${
-                          running ? "bg-sky-400" : degraded ? "bg-rose-400" : "bg-emerald-400"
-                        }`}
-                      />
+                      <span className={`relative h-1.5 w-1.5 rounded-full ${ledClass}`} />
                     </span>
                     <span className="text-[var(--text)]">{ag.role.split("-")[0]}</span>
                   </Link>

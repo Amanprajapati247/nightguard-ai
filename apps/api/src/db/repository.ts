@@ -878,6 +878,7 @@ export class NightGuardRepository {
           ? now
           : current.completedAt;
 
+      const nextRca = patch.rca ?? current.rca;
       await tx.query(
         `UPDATE tasks SET
           state = $2,
@@ -904,7 +905,7 @@ export class NightGuardRepository {
           patch.nextRetryAt !== undefined ? patch.nextRetryAt : current.nextRetryAt,
           patch.branchName ?? current.branchName,
           patch.worktreePath ?? current.worktreePath,
-          patch.rca ? JSON.stringify(patch.rca) : current.rca ? JSON.stringify(current.rca) : null,
+          nextRca ? JSON.stringify(nextRca) : null,
           patch.errorMessage !== undefined ? patch.errorMessage : current.errorMessage,
           patch.lockedBy !== undefined ? patch.lockedBy : current.lockedBy,
           patch.lockedUntil !== undefined ? patch.lockedUntil : current.lockedUntil,

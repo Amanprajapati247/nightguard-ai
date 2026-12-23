@@ -14,7 +14,7 @@ Interactive OpenAPI documentation is served live at `GET /docs` and `GET /docs/j
 | Resource | Endpoints | Required Role |
 | --- | --- | --- |
 | Repositories | `GET /api/v1/repositories`, `POST /api/v1/repositories`, `PATCH /api/v1/repositories/:id`, `POST /api/v1/repositories/:id/poll`, `GET /api/v1/repositories/:id/github-live` | `viewer` (GET), `operator` (POST/PATCH) |
-| Agents | `GET /api/v1/agents`, `GET /api/v1/agents/executions`, `GET /api/v1/agents/tirion-doctor` | `viewer` |
+| Agents | `GET /api/v1/agents`, `GET /api/v1/agents/executions`, `GET /api/v1/agents/tirion-doctor`, `GET /api/v1/agents/tirion-sessions` | `viewer` |
 | Workflows | `GET /api/v1/workflows`, `GET /api/v1/workflows/:id`, `POST /api/v1/workflows/start`, `POST /api/v1/workflows/recover` | `viewer` (GET), `operator` (POST) |
 | Night Shift | `GET /api/v1/night-shift/status`, `POST /api/v1/night-shift/stop` | `viewer` (GET), `operator` (POST) |
 | Tasks & DLQ | `GET /api/v1/tasks`, `GET /api/v1/tasks/:id`, `GET /api/v1/tasks/dlq` | `viewer` |

@@ -160,12 +160,18 @@ const DEBT_SEVERITY_SCORE: Record<SeverityLevel, number> = {
   INFO: 3
 };
 
+function scoreEffortEfficiency(estimatedMinutes: number): number {
+  if (estimatedMinutes <= 30) return 10;
+  if (estimatedMinutes <= 90) return 6;
+  return 2;
+}
+
 export function prioritizeTechnicalDebt(input: TechDebtPriorityInput): TechDebtPriorityResult {
   const sev = DEBT_SEVERITY_SCORE[input.severity];
   const biz = Math.max(1, Math.min(10, input.businessCriticality)) * 2.5;
   const ciBoost = input.blocksCiOrMain ? 15 : 0;
   const coverageGap = Math.round((1 - Math.max(0, Math.min(1, input.testCoverageRatio))) * 10);
-  const effortEfficiency = input.estimatedEffortMinutes <= 30 ? 10 : input.estimatedEffortMinutes <= 90 ? 6 : 2;
+  const effortEfficiency = scoreEffortEfficiency(input.estimatedEffortMinutes);
   const complexityPenalty = Math.max(0, Math.min(10, input.complexity)) * 0.5;
 
   const score = Math.max(0, Math.min(100, Math.round(sev + biz + ciBoost + coverageGap + effortEfficiency - complexityPenalty)));

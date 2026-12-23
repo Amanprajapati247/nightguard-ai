@@ -87,6 +87,7 @@ async function main() {
     app.log.info({ signal }, "Graceful shutdown initiated");
     await runtime.nightShift.stopShift(`Process received ${signal}`);
     await app.close();
+    runtime.tirion.dispose();
     await runtime.omegaInfra.close();
     await runtime.db.close();
     process.exit(0);

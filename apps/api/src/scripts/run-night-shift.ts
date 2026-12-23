@@ -1,3 +1,4 @@
+import path from "node:path";
 import { loadConfig } from "../config/env.js";
 import { bootstrapRuntime } from "../server.js";
 
@@ -29,6 +30,8 @@ async function main() {
     : config.nightShiftDurationSeconds;
   const mode = args.mode === "single-pass" ? "single-pass" : "night-shift";
   const repoFullName = args.repo || config.authorizedRepos[0];
+  const localMirrorSource = args["local-repo"] ? path.resolve(process.cwd(), args["local-repo"]) : undefined;
+  const explicitTaskTitle = args.task?.trim();
 
   if (!repoFullName) {
     throw new Error("Specify --repo owner/name or set AUTHORIZED_REPOS in .env before starting Night Shift.");
@@ -50,12 +53,24 @@ async function main() {
     pollIntervalSeconds: config.nightShiftPollIntervalSeconds
   });
 
+  let issueId: string | undefined;
+  if (explicitTaskTitle) {
+    const triaged = await runtime.agents.runIssueTriage(undefined, repository, {
+      externalId: `cli-${Date.now()}`,
+      source: "cli",
+      title: explicitTaskTitle,
+      description: `Triggered via CLI on ${repository.fullName}${localMirrorSource ? ` (local mirror: ${localMirrorSource})` : ""}`
+    }).catch(() => null);
+    issueId = triaged?.id;
+  }
+
   console.log(
     JSON.stringify({
       event: "night_shift.cli_start",
       repository: repository.fullName,
       mode,
       durationSeconds,
+      localMirrorSource: localMirrorSource ?? null,
       runsDir: config.runsDir,
       timestamp: new Date().toISOString()
     })
@@ -66,12 +81,15 @@ async function main() {
   const wf = await runtime.nightShift.startShift({
     repository,
     mode,
-    durationSeconds
+    durationSeconds,
+    issueId,
+    localMirrorSource
   });
 
   const handleSignal = async (signal: string) => {
     console.log(JSON.stringify({ event: "night_shift.signal", signal, workflowId: wf.id }));
     await runtime.nightShift.stopShift(`CLI signal ${signal}`);
+    runtime.tirion.dispose();
     await runtime.omegaInfra.close();
     await runtime.db.close();
     process.exit(0);
@@ -81,6 +99,7 @@ async function main() {
   process.on("SIGTERM", () => void handleSignal("SIGTERM"));
 
   await runtime.nightShift.waitUntilFinished();
+  runtime.tirion.dispose();
   await runtime.omegaInfra.close();
   await runtime.db.close();
   console.log(

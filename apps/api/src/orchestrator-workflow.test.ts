@@ -68,6 +68,7 @@ describe("Autonomous Orchestration, Retry Loop, Security Gate, Approval Policy &
 
   afterAll(async () => {
     await app?.close();
+    runtime?.tirion.dispose();
     await runtime?.omegaInfra.close();
     await runtime?.db.close();
     if (tmpDir) rmSync(tmpDir, { recursive: true, force: true });
@@ -242,5 +243,21 @@ describe("Autonomous Orchestration, Retry Loop, Security Gate, Approval Policy &
     await runtime.nightShift.waitUntilFinished();
     const completedBounded = await runtime.repo.getWorkflow(boundedWf.id);
     expect(completedBounded?.status).toBe("COMPLETED");
+
+    // Verify duplicate issue detection, rejection policy, and demo-target seeder compatibility
+    const firstIssue = await runtime.agents.runIssueTriage(boundedWf.id, repo, {
+      externalId: "gh-issue-900",
+      source: "github-issue",
+      title: "Critical SQL injection vulnerability in auth login handler",
+      description: "Unsanitized SQL query in auth login controller causes injection"
+    });
+    const dupIssue = await runtime.agents.runIssueTriage(boundedWf.id, repo, {
+      externalId: "gh-issue-901",
+      source: "github-issue",
+      title: "Critical SQL injection vulnerability in auth login handler",
+      description: "Unsanitized SQL query in auth login controller causes injection"
+    });
+    expect(firstIssue.classification).toBe("SECURITY");
+    expect(dupIssue.duplicateOfIssueId).toBe(firstIssue.id);
   });
 });

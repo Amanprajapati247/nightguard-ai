@@ -8,6 +8,17 @@ export function cn(...inputs: Array<string | undefined | null | false>) {
   return twMerge(clsx(inputs));
 }
 
+export function toneForScore(score: number, invertRisk = false): "emerald" | "amber" | "rose" {
+  if (invertRisk) {
+    if (score >= 60) return "rose";
+    if (score >= 30) return "amber";
+    return "emerald";
+  }
+  if (score >= 80) return "emerald";
+  if (score >= 50) return "amber";
+  return "rose";
+}
+
 export function SignalBars({ active = true }: { readonly active?: boolean }) {
   return (
     <span className="inline-flex h-3.5 items-end gap-0.5" aria-hidden="true">

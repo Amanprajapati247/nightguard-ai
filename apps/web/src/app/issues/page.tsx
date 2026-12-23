@@ -99,10 +99,11 @@ export default function IssuesPage() {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
           <div className="space-y-2.5 lg:col-span-2">
             {filtered.map((issue) => (
-              <div
+              <button
+                type="button"
                 key={issue.id}
                 onClick={() => setSelected(issue)}
-                className={`ng-glass cursor-pointer rounded-2xl p-3.5 transition-all duration-200 hover:-translate-y-0.5 ${
+                className={`ng-glass w-full cursor-pointer rounded-2xl p-3.5 text-left transition-all duration-200 hover:-translate-y-0.5 ${
                   selected?.id === issue.id ? "border-sky-400/60 bg-sky-500/12" : ""
                 }`}
               >
@@ -119,7 +120,7 @@ export default function IssuesPage() {
                     style={{ width: `${Math.min(100, issue.priorityScore)}%` }}
                   />
                 </div>
-              </div>
+              </button>
             ))}
           </div>
 

@@ -10,6 +10,7 @@ async function main() {
     const result = await runtime.agents.runMorningReport(target);
     console.log(JSON.stringify({ ok: true, ...result }));
   } finally {
+    runtime.tirion.dispose();
     await runtime.omegaInfra.close();
     await runtime.db.close();
   }

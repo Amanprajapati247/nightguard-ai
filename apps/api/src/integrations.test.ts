@@ -1,7 +1,10 @@
-import { existsSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { loadConfig } from "./config/env.js";
 import { GitHubService, GitHubClientError } from "./integrations/github.js";
+import { GitWorktreeManager } from "./integrations/git-worktree.js";
 import { SonarQubeService } from "./integrations/sonarqube.js";
 import { estimateCostUsd, hasProviderCredential, LlmUnavailableError, OmegaLlmRouter } from "./integrations/llm-router.js";
 import { NotificationDispatcher } from "./integrations/notifications.js";
@@ -216,37 +219,80 @@ describe("Integrations: GitHub, SonarQube, LLM Router, Notifications", () => {
     });
     expect(delivery.deliveredChannels).toEqual(["dashboard", "filesystem", "slack", "discord"]);
 
+    // Verify failing webhooks report partial errors cleanly instead of crashing shifts
+    const failingFetch = vi.fn(async () => new Response("error", { status: 500 }));
+    const failDispatcher = new NotificationDispatcher(config, failingFetch as unknown as typeof fetch);
+    const failDelivery = await failDispatcher.dispatchMorningReport({
+      title: "Morning",
+      executiveSummary: "Summary",
+      markdownContent: "# Summary"
+    });
+    expect(failDelivery.errors).toHaveLength(2);
+
+    await expect(
+      new OmegaLlmRouter(loadConfig({ ...process.env, MAX_DAILY_COST_USD: "0" }), repo).invokeText({
+        agentRole: "issue-triage",
+        systemPrompt: "s",
+        userPrompt: "u"
+      })
+    ).rejects.toThrow();
+
     await db.close();
   });
 
-  it("verifies TirionRunner health probe and sandboxed error handling", async () => {
-    const config = loadConfig({ ...process.env });
+  it("verifies Omega-supervised TirionRunner health probe, SubagentSupervisor sessions, and branch guardrails", async () => {
+    const tmpOmegaDir = mkdtempSync(path.join(os.tmpdir(), "nightguard-tirion-int-"));
+    const config = loadConfig({ ...process.env, OMEGA_STATE_DIR: tmpOmegaDir });
     const tirion = new TirionRunner(config);
-    if (existsSync(config.tirionBin)) {
-      const doctor = await tirion.checkDoctor();
-      expect(doctor.installed).toBe(true);
-      expect(doctor.ok).toBe(true);
-      expect(doctor.version).toBeTruthy();
-      expect(doctor.checks.length).toBeGreaterThan(0);
+    const missingTirion = new TirionRunner(
+      loadConfig({
+        ...process.env,
+        OMEGA_STATE_DIR: tmpOmegaDir,
+        TIRION_BIN: "nonexistent-tirion-binary-nightguard-test"
+      })
+    );
+    const nodeRunner = new TirionRunner(
+      loadConfig({
+        ...process.env,
+        OMEGA_STATE_DIR: tmpOmegaDir,
+        TIRION_BIN: process.execPath
+      })
+    );
+
+    try {
+      if (existsSync(config.tirionBin)) {
+        const doctor = await tirion.checkDoctor();
+        expect(doctor.installed).toBe(true);
+        expect(doctor.ok).toBe(true);
+        expect(doctor.version).toBeTruthy();
+        expect(doctor.checks.length).toBeGreaterThan(0);
+      }
+
+      const missingDoctor = await missingTirion.checkDoctor();
+      expect(missingDoctor.installed).toBe(false);
+      expect(missingDoctor.ok).toBe(false);
+
+      // Verify Omega SubagentSupervisor + LocalSandbox persists supervised session & replay evidence
+      const res = await nodeRunner.runTask({
+        worktreePath: process.cwd(),
+        prompt: "test prompt",
+        timeoutSeconds: 10
+      });
+      expect(res.success).toBe(false);
+      expect(res.exitCode).not.toBe(0);
+      expect(res.omegaSubagentSessionId).toBeTruthy();
+
+      const sessions = await nodeRunner.listSupervisedSessions(5);
+      expect(sessions.some((s) => s.id === res.omegaSubagentSessionId && s.replayId !== null)).toBe(true);
+
+      const wt = new GitWorktreeManager(config);
+      await expect(wt.createIsolatedWorktree(tmpOmegaDir, "main", "main")).rejects.toThrow(/protected branch/);
+      await expect(wt.pushBranch(tmpOmegaDir, "main")).rejects.toThrow(/main\/master/);
+    } finally {
+      tirion.dispose();
+      missingTirion.dispose();
+      nodeRunner.dispose();
+      rmSync(tmpOmegaDir, { recursive: true, force: true });
     }
-
-    const missingConfig = loadConfig({
-      ...process.env,
-      TIRION_BIN: "nonexistent-tirion-binary-nightguard-test"
-    });
-    const missingTirion = new TirionRunner(missingConfig);
-    const missingDoctor = await missingTirion.checkDoctor();
-    expect(missingDoctor.installed).toBe(false);
-    expect(missingDoctor.ok).toBe(false);
-
-    // Invoke with Node binary to verify non-zero exit & sandboxed execution handling without leaking host secrets
-    const nodeRunner = new TirionRunner(loadConfig({ ...process.env, TIRION_BIN: process.execPath }));
-    const res = await nodeRunner.runTask({
-      worktreePath: process.cwd(),
-      prompt: "test prompt",
-      timeoutSeconds: 10
-    });
-    expect(res.success).toBe(false);
-    expect(res.exitCode).not.toBe(0);
   });
 });

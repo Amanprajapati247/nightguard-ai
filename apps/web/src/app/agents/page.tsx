@@ -1,24 +1,43 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Bot, RefreshCw, Stethoscope } from "lucide-react";
+import { Bot, RefreshCw, Stethoscope, TerminalSquare } from "lucide-react";
 import type { AgentMetadata } from "@nightguard/shared";
 import { apiFetch } from "../../lib/api";
-import { Button, Card, CardBody, CardHeader, PageTitle, RadialRing, StatusPill } from "../../components/ui";
+import { Button, Card, CardBody, CardHeader, PageTitle, RadialRing, StatusPill, toneForScore } from "../../components/ui";
+
+interface TirionSessionItem {
+  id: string;
+  status: string;
+  runtime: string;
+  taskPreview: string;
+  durationMs: number | null;
+  createdAt: string;
+  replayId: string | null;
+  criticalFindings: number;
+}
+
+function getTirionBadgeStatus(doctor: { installed: boolean; ok: boolean }): string {
+  if (!doctor.installed) return "OFFLINE";
+  return doctor.ok ? "OK" : "WARN";
+}
 
 export default function AgentsPage() {
   const [agents, setAgents] = useState<AgentMetadata[]>([]);
   const [executions, setExecutions] = useState<Array<{ id: string; agent_role: string; status: string; duration_ms: number | null; attempt: number; error_message: string | null; output_summary: string | null; started_at: string }>>([]);
+  const [tirionSessions, setTirionSessions] = useState<TirionSessionItem[]>([]);
   const [tirionDoctor, setTirionDoctor] = useState<{ installed: boolean; version: string | null; ok: boolean; error?: string } | null>(null);
   const [checkingTirion, setCheckingTirion] = useState(false);
 
   const load = useCallback(async () => {
-    const [ag, ex] = await Promise.all([
+    const [ag, ex, ts] = await Promise.all([
       apiFetch<{ agents: AgentMetadata[] }>("/api/v1/agents"),
-      apiFetch<{ executions: Array<{ id: string; agent_role: string; status: string; duration_ms: number | null; attempt: number; error_message: string | null; output_summary: string | null; started_at: string }> }>("/api/v1/agents/executions?limit=40")
+      apiFetch<{ executions: Array<{ id: string; agent_role: string; status: string; duration_ms: number | null; attempt: number; error_message: string | null; output_summary: string | null; started_at: string }> }>("/api/v1/agents/executions?limit=40"),
+      apiFetch<{ sessions: TirionSessionItem[] }>("/api/v1/agents/tirion-sessions").catch(() => ({ sessions: [] }))
     ]);
     setAgents(ag.agents);
     setExecutions(ex.executions);
+    setTirionSessions(ts.sessions);
   }, []);
 
   useEffect(() => {
@@ -55,7 +74,7 @@ export default function AgentsPage() {
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-2.5">
               <span className="font-semibold">Sonar Tirion CLI</span>
-              <StatusPill status={tirionDoctor.installed ? (tirionDoctor.ok ? "OK" : "WARN") : "OFFLINE"} />
+              <StatusPill status={getTirionBadgeStatus(tirionDoctor)} />
               <span className="font-mono text-[11px] text-[var(--muted)]">
                 v{tirionDoctor.version ?? "uninstalled"}
               </span>
@@ -104,7 +123,7 @@ export default function AgentsPage() {
                 <RadialRing
                   percent={successRate}
                   size={52}
-                  tone={successRate >= 85 ? "emerald" : successRate >= 60 ? "amber" : "rose"}
+                  tone={toneForScore(successRate)}
                   label={`${successRate}%`}
                 />
               </CardBody>
@@ -113,7 +132,45 @@ export default function AgentsPage() {
         })}
       </div>
 
-      <Card delayMs={120}>
+      <Card delayMs={100}>
+        <CardHeader
+          title="Omega Supervised Tirion Sessions"
+          subtitle="SubagentSupervisor • LocalSandbox • Replay Protocol"
+          action={<TerminalSquare className="h-4 w-4 text-cyan-400" />}
+        />
+        <CardBody className="overflow-x-auto">
+          {tirionSessions.length === 0 ? (
+            <div className="text-xs text-[var(--muted)]">No supervised Tirion sessions yet.</div>
+          ) : (
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-[var(--border)] text-[10px] uppercase tracking-wider text-[var(--muted)]">
+                <tr>
+                  <th className="py-2 pr-4">Session</th>
+                  <th className="py-2 pr-4">Status</th>
+                  <th className="py-2 pr-4">Replay ID</th>
+                  <th className="py-2 pr-4">Duration</th>
+                  <th className="py-2">Prompt</th>
+                </tr>
+              </thead>
+              <tbody>
+                {tirionSessions.map((s) => (
+                  <tr key={s.id} className="border-b border-[var(--border)]/50">
+                    <td className="py-2 pr-4 font-mono text-[11px]">{s.id.slice(0, 14)}</td>
+                    <td className="py-2 pr-4">
+                      <StatusPill status={s.status} />
+                    </td>
+                    <td className="py-2 pr-4 font-mono text-[11px] text-cyan-400">{s.replayId?.slice(0, 14) ?? "-"}</td>
+                    <td className="py-2 pr-4 font-mono tabular-nums">{s.durationMs ?? "-"}ms</td>
+                    <td className="py-2 max-w-md truncate text-[var(--muted)]">{s.taskPreview}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </CardBody>
+      </Card>
+
+      <Card delayMs={140}>
         <CardHeader title="Execution History" action={<Bot className="h-4 w-4 text-[var(--muted)]" />} />
         <CardBody className="overflow-x-auto">
           <table className="w-full text-left text-xs">

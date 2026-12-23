@@ -187,9 +187,11 @@ export class DurableRemediationOrchestrator {
     }
 
     if (task.state === "QUEUED" || task.state === "RETRYING") {
+      const freshAttemptDelta = existingCp ? 0 : 1;
+      const attemptDelta = task.state === "RETRYING" ? 1 : freshAttemptDelta;
       task = await this.repo.transitionTaskState(task.id, "RUNNING", {
         assignedAgent: "supervisor",
-        attempt: task.attempt + (task.state === "RETRYING" ? 1 : existingCp ? 0 : 1)
+        attempt: task.attempt + attemptDelta
       });
       await this.emitTaskTransition(workflowId, task);
     }

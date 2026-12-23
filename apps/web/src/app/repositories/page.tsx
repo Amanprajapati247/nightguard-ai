@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { FolderGit2, Plus, Radar, RefreshCw } from "lucide-react";
 import { apiFetch } from "../../lib/api";
-import { Button, Card, CardBody, CardHeader, EmptyState, PageTitle, RadialRing, StatusPill } from "../../components/ui";
+import { Button, Card, CardBody, CardHeader, EmptyState, PageTitle, RadialRing, StatusPill, toneForScore } from "../../components/ui";
 
 interface Repository {
   id: string;
@@ -190,7 +190,7 @@ export default function RepositoriesPage() {
                 <RadialRing
                   percent={r.healthScore}
                   size={56}
-                  tone={r.healthScore >= 80 ? "emerald" : r.healthScore >= 50 ? "amber" : "rose"}
+                  tone={toneForScore(r.healthScore)}
                   label={`${r.healthScore}%`}
                 />
               </CardBody>
