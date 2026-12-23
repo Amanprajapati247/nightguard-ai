@@ -102,6 +102,7 @@ export default function NightShiftPage() {
             onChange={(e) => setRepoId(e.target.value)}
             className="ng-glass rounded-xl px-3 py-1.5 text-xs outline-none"
           >
+            {repos.length === 0 ? <option value="">No repo connected</option> : null}
             {repos.map((r) => (
               <option key={r.id} value={r.id}>
                 {r.fullName}

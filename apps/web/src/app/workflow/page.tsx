@@ -115,8 +115,8 @@ export default function WorkflowPage() {
 
       <Card>
         <CardHeader title="Multi-Agent Pipeline Graph" subtitle="Click node to inspect live Omega state" />
-        <CardBody className="overflow-x-auto bg-slate-950/80 rounded-b-2xl">
-          <svg viewBox="0 0 940 420" className="w-full min-w-[760px]">
+        <CardBody className="overflow-hidden rounded-b-2xl bg-slate-950/80">
+          <svg viewBox="0 0 940 420" className="h-auto w-full">
             <defs>
               <linearGradient id="edgeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
                 <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.65" />

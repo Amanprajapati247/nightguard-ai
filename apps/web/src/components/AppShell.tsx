@@ -197,7 +197,7 @@ export function AppShell({ children }: { readonly children: React.ReactNode }) {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="ng-glass sticky top-0 z-20 flex items-center justify-between gap-3 rounded-none border-x-0 border-t-0 px-4 py-3 sm:px-6">
-          <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pb-0.5 lg:hidden">
+          <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:hidden">
             {NAV_ITEMS.map((item) => (
               <Link
                 key={item.href}

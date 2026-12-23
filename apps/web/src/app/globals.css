@@ -59,6 +59,12 @@ pre,
   font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
+input::placeholder,
+textarea::placeholder {
+  color: var(--muted);
+  opacity: 0.75;
+}
+
 .ng-backdrop {
   background-image:
     radial-gradient(60rem 36rem at 12% -10%, var(--mesh-1), transparent 65%),

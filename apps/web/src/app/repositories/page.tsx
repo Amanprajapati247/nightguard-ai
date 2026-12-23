@@ -140,7 +140,7 @@ export default function RepositoriesPage() {
               className="rounded-xl border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-xs outline-none focus:border-sky-400"
             />
             <div className="flex items-center gap-3">
-              <label className="flex items-center gap-1.5 text-xs text-[var(--muted)]">
+              <label className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-xs text-[var(--muted)]">
                 <input
                   type="checkbox"
                   checked={autoCreatePr}
